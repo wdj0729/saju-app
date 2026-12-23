@@ -66,11 +66,7 @@ export default function ShareButton({ cardProps, filename, shareTitle }: ShareBu
       >
         {isCapturing ? '만드는 중…' : '🖼 이미지 공유'}
       </button>
-      {shareError && (
-        <p className="text-xs text-center" style={{ color: '#ff6b6b' }}>
-          {shareError}
-        </p>
-      )}
+      {shareError && <p className="text-xs text-center text-hwa">{shareError}</p>}
     </div>
   );
 }

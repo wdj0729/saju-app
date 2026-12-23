@@ -53,9 +53,7 @@ function AiSections({
             border: '1px solid rgba(255,100,100,0.2)',
           }}
         >
-          <p className="text-xs" style={{ color: '#ff6b6b' }}>
-            {aiError}
-          </p>
+          <p className="text-xs text-hwa">{aiError}</p>
           <button
             onClick={onRequest}
             className="text-xs text-muted hover:text-primary shrink-0 transition-colors"
