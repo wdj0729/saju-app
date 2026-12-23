@@ -14,9 +14,13 @@ export function parseChatMessages(v: unknown): ChatMessage[] | null {
     if (typeof item !== 'object' || item === null) return null;
     const { role, content } = item as Record<string, unknown>;
     if (role !== expectedRole || typeof content !== 'string') return null;
-    const text = content.trim();
-    const max = role === 'user' ? MAX_QUESTION_LENGTH : MAX_ANSWER_LENGTH;
-    if (text.length === 0 || text.length > max) return null;
+    let text = content.trim();
+    if (text.length === 0) return null;
+    if (role === 'user' && text.length > MAX_QUESTION_LENGTH) return null;
+    // 지난 답변이 길다고 거절하면 그 대화에서는 더 질문할 수 없으므로 앞부분만 보낸다.
+    if (text.length > MAX_ANSWER_LENGTH) {
+      text = text.slice(0, MAX_ANSWER_LENGTH).replace(/[\uD800-\uDBFF]$/, '');
+    }
     messages.push({ role: expectedRole, content: text });
   }
   return messages;

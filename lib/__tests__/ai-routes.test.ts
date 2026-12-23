@@ -167,6 +167,31 @@ describe('캐시', () => {
   });
 });
 
+describe('하루 한도', () => {
+  const CACHED_ROUTES = ROUTES.filter(({ name }) => name !== 'chat');
+
+  it.each(ROUTES)('$name: 전체 한도에 닿으면 모델을 부르지 않는다', async ({ post, body }) => {
+    mockLimit.mockImplementation(async (key: string) => ({ success: key !== 'all' }));
+    const res = await post(makeRequest(body));
+    expect(res.status).toBe(429);
+    expect(await res.text()).toContain('모두 소진');
+    expect(mockStream).not.toHaveBeenCalled();
+  });
+
+  it.each(CACHED_ROUTES)('$name: IP별 한도에 닿으면 전체 한도는 세지 않는다', async (route) => {
+    mockLimit.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false });
+    expect((await route.post(makeRequest(route.body))).status).toBe(429);
+    expect(mockLimit).not.toHaveBeenCalledWith('all');
+    expect(mockStream).not.toHaveBeenCalled();
+  });
+
+  it('캐시된 풀이는 하루 한도에서 세지 않는다', async () => {
+    mockRedis.get.mockResolvedValue('저장된 풀이');
+    expect((await saju(makeRequest(person))).status).toBe(200);
+    expect(mockLimit).toHaveBeenCalledTimes(1); // 분당 제한만
+  });
+});
+
 describe('잘못된 요청', () => {
   it.each(ROUTES)('$name: 빈 본문은 400', async ({ post }) => {
     expect((await post(makeRequest({}))).status).toBe(400);

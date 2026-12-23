@@ -18,8 +18,10 @@ export function isProfile(v: unknown): v is Profile {
   const r = v as Record<string, unknown>;
   // Migrate legacy data: if gender is missing, default to 'M'
   if (r.gender === undefined) r.gender = 'M';
+  if (r.name === undefined) r.name = '';
   return (
     typeof r.id === 'string' &&
+    typeof r.name === 'string' &&
     typeof r.year === 'number' &&
     typeof r.month === 'number' &&
     typeof r.day === 'number' &&
