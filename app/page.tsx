@@ -19,6 +19,8 @@ import { setPrefillA } from '@/lib/compatibility-prefill';
 import { getKstDate } from '@/lib/kst';
 import { formatIlgan } from '@/lib/ganji-label';
 import { getPeriodFortune } from '@/lib/period-fortune';
+import { getDailyGuide } from '@/lib/daily-guide';
+import DailyGuideList from '@/components/DailyGuideList';
 import ProfileEditForm from '@/components/ProfileEditForm';
 
 const fortuneYear = getFortuneYear();
@@ -57,7 +59,12 @@ export default function Home() {
     const [profile] = profiles;
     try {
       const saju = calculateSaju(profileToSessionInput(profile));
-      return { profile, summary: getPeriodFortune(saju, '오늘', getKstDate()).summary };
+      const today = getKstDate();
+      return {
+        profile,
+        summary: getPeriodFortune(saju, '오늘', today).summary,
+        guide: getDailyGuide(saju, today),
+      };
     } catch {
       return null;
     }
@@ -127,10 +134,16 @@ export default function Home() {
           onClick={() => handleProfileNav(todayFortune.profile, 'fortune')}
           className="w-full text-left bg-card rounded-2xl p-4 mb-4 hover:bg-card-hover transition-colors"
         >
-          <p className="text-xs text-muted mb-1.5">
-            💫 {todayFortune.profile.name ? `${todayFortune.profile.name}님의 ` : ''}오늘
-          </p>
-          <p className="text-sm text-primary leading-relaxed">{todayFortune.summary}</p>
+          <span className="flex items-center justify-between gap-3 mb-1.5">
+            <span className="text-xs text-muted">
+              💫 {todayFortune.profile.name ? `${todayFortune.profile.name}님의 ` : ''}오늘
+            </span>
+            <span className="text-lg font-bold text-primary shrink-0">
+              {todayFortune.guide.score}점
+            </span>
+          </span>
+          <span className="block text-sm text-primary leading-relaxed">{todayFortune.summary}</span>
+          <DailyGuideList guide={todayFortune.guide} />
         </button>
       )}
 

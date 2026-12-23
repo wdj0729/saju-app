@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { SajuInput } from '@/lib/saju-calculator';
 import type { Gender } from '@/lib/birth';
-import { MAX_QUESTION_LENGTH } from '@/lib/chat';
+import { MAX_QUESTION_LENGTH, splitFollowUps } from '@/lib/chat';
 import { INPUT_CLASS, getFortuneYear } from '@/lib/constants';
 import { useSajuChat } from '@/hooks/useSajuChat';
 
@@ -33,6 +33,10 @@ export default function SajuChat({ birth, gender }: { birth: SajuInput; gender: 
     gender
   );
   const [draft, setDraft] = useState('');
+  const last = messages.at(-1);
+  const followUps =
+    question === null && last?.role === 'assistant' ? splitFollowUps(last.content).followUps : [];
+  const streamingAnswer = splitFollowUps(answer).answer;
 
   function submit(text: string) {
     if (isStreaming || !text.trim()) return;
@@ -72,16 +76,37 @@ export default function SajuChat({ birth, gender }: { birth: SajuInput; gender: 
         <div className="flex flex-col gap-2.5 mb-3" aria-live="polite" aria-busy={isStreaming}>
           {messages.map((m, i) => (
             <Bubble key={i} role={m.role}>
-              {m.content}
+              {m.role === 'assistant' ? splitFollowUps(m.content).answer : m.content}
             </Bubble>
           ))}
           {question !== null && <Bubble role="user">{question}</Bubble>}
           {(isStreaming || answer) && (
             <Bubble role="assistant">
-              {answer || '사주를 살펴보고 있어요…'}
-              {isStreaming && answer && <span className="animate-pulse opacity-70">▌</span>}
+              {streamingAnswer || '사주를 살펴보고 있어요…'}
+              {isStreaming && streamingAnswer && (
+                <span className="animate-pulse opacity-70">▌</span>
+              )}
             </Bubble>
           )}
+        </div>
+      )}
+
+      {followUps.length > 0 && (
+        <div
+          className="flex flex-col items-start gap-2 mb-3"
+          role="group"
+          aria-label="이어서 물어보기"
+        >
+          {followUps.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => submit(s)}
+              className="min-h-10 text-left text-sm px-3.5 py-2 rounded-xl border border-border text-primary hover:bg-card-hover transition-colors"
+            >
+              {s}
+            </button>
+          ))}
         </div>
       )}
 

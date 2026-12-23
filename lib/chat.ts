@@ -25,3 +25,24 @@ export function parseChatMessages(v: unknown): ChatMessage[] | null {
   }
   return messages;
 }
+
+/** AI가 답변 끝에 다음 질문을 붙일 때 쓰는 구분 표시 */
+export const FOLLOW_UP_MARKER = '[다음 질문]';
+const MAX_FOLLOW_UPS = 3;
+
+/** 답변을 본문과 추천 질문으로 나눈다. 받는 도중이라 구분 표시가 잘려 있어도 본문에서 뺀다. */
+export function splitFollowUps(text: string): { answer: string; followUps: string[] } {
+  const start = text.indexOf(FOLLOW_UP_MARKER);
+  if (start === -1) {
+    let length = FOLLOW_UP_MARKER.length - 1;
+    while (length > 0 && !text.endsWith(FOLLOW_UP_MARKER.slice(0, length))) length--;
+    return { answer: text.slice(0, text.length - length).trimEnd(), followUps: [] };
+  }
+  const followUps = text
+    .slice(start + FOLLOW_UP_MARKER.length)
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter((line) => line.length > 0 && line.length <= MAX_QUESTION_LENGTH)
+    .slice(0, MAX_FOLLOW_UPS);
+  return { answer: text.slice(0, start).trimEnd(), followUps };
+}

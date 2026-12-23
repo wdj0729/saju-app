@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loadSession } from '@/lib/session';
+import { getDailyGuide } from '@/lib/daily-guide';
 import { getPeriodFortune, type FortunePeriodKey } from '@/lib/period-fortune';
 import { getKstDate } from '@/lib/kst';
 import { makeBirthKey } from '@/lib/birth';
@@ -10,6 +11,7 @@ import { toSajuInput } from '@/lib/birth-form';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import ShareButton from '@/components/ShareButton';
+import DailyGuideList from '@/components/DailyGuideList';
 import BackButton from '@/components/BackButton';
 import AiContent from '@/components/AiContent';
 import { useAiText } from '@/hooks/useAiText';
@@ -96,6 +98,8 @@ export default function FortuneContent() {
   const { ilgan } = session.result;
   const currentPeriod = getPeriodFortune(session.result, activeTab, today);
   const { pillar } = currentPeriod;
+  // 할 일과 피할 일은 하루 단위 조언이라 오늘 탭에서만 보여준다.
+  const guide = activeTab === '오늘' ? getDailyGuide(session.result, today) : null;
   const pillarText = `${formatGanji(pillar.gan, pillar.ji, PILLAR_UNIT[activeTab])} · ${OHAENG_NAME[pillar.ganElement]}`;
 
   function handleTabChange(tab: FortunePeriodKey) {
@@ -150,7 +154,9 @@ export default function FortuneContent() {
               </p>
               <p className="text-xs text-muted">{pillarText}</p>
             </div>
+            {guide && <p className="text-2xl font-bold text-primary mb-1">{guide.score}점</p>}
             <p className="text-sm text-primary leading-relaxed">{currentPeriod.summary}</p>
+            {guide && <DailyGuideList guide={guide} />}
           </div>
 
           <button

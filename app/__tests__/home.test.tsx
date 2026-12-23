@@ -28,6 +28,20 @@ function importFile(profiles: unknown[]) {
 
 beforeEach(() => localStorage.clear());
 
+it('첫 프로필의 오늘 점수와 할 일, 피할 일을 보여준다', () => {
+  jest.useFakeTimers({ now: new Date('2026-12-23T03:00:00Z') });
+  localStorage.setItem(
+    'saju-profiles',
+    JSON.stringify([{ ...profile, month: 3, day: 10, hour: 9 }])
+  );
+  render(<Home />);
+  const card = screen.getByRole('button', { name: /홍길동님의 오늘/ });
+  expect(card).toHaveTextContent('65점');
+  expect(card).toHaveTextContent('약속 시간 지키기');
+  expect(card).toHaveTextContent('절차 건너뛰기');
+  jest.useRealTimers();
+});
+
 it('프로필 내보내기·가져오기는 편집할 때만 보인다', () => {
   localStorage.setItem('saju-profiles', JSON.stringify([profile]));
   render(<Home />);
