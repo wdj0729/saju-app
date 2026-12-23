@@ -257,6 +257,15 @@ describe('importProfiles', () => {
     expect(loadProfiles()[0].id).not.toBe('다른-기기-id');
   });
 
+  it('파일 안에 두 번 저장된 사람은 메모를 잃지 않게 둘 다 되살린다', async () => {
+    const first: Profile = { ...INPUT, id: 'a', ilgan: '甲', createdAt: 0, memo: '첫 메모' };
+    const second = { ...first, id: 'b', memo: '둘째 메모' };
+    expect(await importAll([first, second])).toEqual({ added: 2, updated: 0, skipped: 0 });
+    expect(loadProfiles().map((p) => p.memo)).toEqual(['첫 메모', '둘째 메모']);
+    // 같은 파일을 다시 가져와도 늘지 않는다.
+    expect(await importAll([first, second])).toEqual({ added: 0, updated: 0, skipped: 2 });
+  });
+
   it('이 기기에서 이름이나 생일을 고친 사람은 고친 그대로 둔다', async () => {
     const copy = saveAndCopy({ name: '홍길순', day: 16 }, { memo: '메모' });
     await importAll([copy]);

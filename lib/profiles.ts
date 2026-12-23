@@ -138,11 +138,14 @@ export async function importProfiles(file: File): Promise<ImportResult> {
     throw new Error('올바른 프로필 파일이 아니에요.');
   }
   const profiles = loadProfiles();
+  const savedCount = profiles.length;
   const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
   for (const incoming of toMerge) {
     // 고친 사람은 id로, 두 기기에서 따로 저장한 사람은 이름과 생년월일시로 찾는다.
+    // 파일 안의 사람끼리 합치면 한쪽 메모가 사라지므로 이 기기에 있던 사람과만 비교한다.
     let index = profiles.findIndex((p) => p.id === incoming.id);
-    if (index === -1) index = profiles.findIndex((p) => isSameProfile(p, incoming));
+    if (index === -1)
+      index = profiles.findIndex((p, i) => i < savedCount && isSameProfile(p, incoming));
     if (index === -1) {
       profiles.push(incoming);
       result.added++;
