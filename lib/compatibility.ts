@@ -17,9 +17,6 @@ export interface CompatibilityResult {
   grade: '최상' | '상' | '중' | '하';
   gradeLabel: string;
   summary: string;
-  ohaengA: Record<Ohaeng, number>;
-  ohaengB: Record<Ohaeng, number>;
-  dominant: { a: Ohaeng; b: Ohaeng };
   factors?: CompatibilityFactor[];
 }
 
@@ -47,10 +44,6 @@ function isSangsaeng(x: Ohaeng, y: Ohaeng): boolean {
 
 function isSanggeuk(x: Ohaeng, y: Ohaeng): boolean {
   return SANGGEUK.has(`${x}-${y}`);
-}
-
-function getDominant(ohaeng: Record<Ohaeng, number>): Ohaeng {
-  return OHAENG_LIST.reduce((max, key) => (ohaeng[key] > ohaeng[max] ? key : max));
 }
 
 const GRADE_INFO: Record<'최상' | '상' | '중' | '하', { label: string; summary: string }> = {
@@ -178,14 +171,11 @@ function scoreOhaeng(
 }
 
 export function calcCompatibility(a: SajuResult, b: SajuResult): CompatibilityResult {
-  const ohaengA = a.ohaeng;
-  const ohaengB = b.ohaeng;
-
   const factors = [
     scoreStems(a.ilgan, b.ilgan),
     scoreDayBranches(a.day.ji, b.day.ji),
     scoreYearBranches(a.year.ji, b.year.ji),
-    scoreOhaeng(ohaengA, ohaengB),
+    scoreOhaeng(a.ohaeng, b.ohaeng),
   ];
   const total = factors.reduce((sum, f) => sum + f.delta, BASE_SCORE);
   const score = Math.min(100, Math.max(0, total));
@@ -200,12 +190,6 @@ export function calcCompatibility(a: SajuResult, b: SajuResult): CompatibilityRe
     grade,
     gradeLabel,
     summary,
-    ohaengA,
-    ohaengB,
-    dominant: {
-      a: getDominant(ohaengA),
-      b: getDominant(ohaengB),
-    },
     factors,
   };
 }

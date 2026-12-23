@@ -83,18 +83,6 @@ describe('calcCompatibility', () => {
     expect(score).toBeGreaterThanOrEqual(50);
   });
 
-  it('dominant는 오행 중 최댓값 원소', () => {
-    const { dominant } = calcCompatibility(pureWood, pureFire);
-    expect(dominant.a).toBe('목');
-    expect(dominant.b).toBe('화');
-  });
-
-  it('ohaengA·ohaengB가 결과에 포함', () => {
-    const result = calcCompatibility(pureWood, pureFire);
-    expect(result.ohaengA).toEqual(pureWood.ohaeng);
-    expect(result.ohaengB).toEqual(pureFire.ohaeng);
-  });
-
   it('summary는 비어있지 않은 문자열', () => {
     const { summary } = calcCompatibility(pureWood, pureFire);
     expect(typeof summary).toBe('string');

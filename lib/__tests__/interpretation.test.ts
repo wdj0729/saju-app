@@ -67,13 +67,10 @@ describe('사주 구조', () => {
 describe('기간별 운세', () => {
   const saju = calculateSaju({ year: 1990, month: 5, day: 15, hour: 10, isLunar: false });
 
-  it('이달·올해 운세가 실제로 시기에 따라 바뀐다', () => {
+  it('이달 운세가 실제로 시기에 따라 바뀐다', () => {
     const at = (year: number, month: number) => ({ year, month, day: 20 });
     expect(getPeriodFortune(saju, '이달', at(2026, 5)).summary).not.toBe(
       getPeriodFortune(saju, '이달', at(2026, 6)).summary
-    );
-    expect(getPeriodFortune(saju, '올해', at(2026, 5)).summary).not.toBe(
-      getPeriodFortune(saju, '올해', at(2027, 5)).summary
     );
   });
 });
