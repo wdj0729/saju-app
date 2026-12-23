@@ -9,10 +9,6 @@ describe('makeAiCacheKey', () => {
       'saju-ai-cache:v3:saju:1990-6-15-x-S-M:2026'
     );
   });
-
-  it('종류가 다르면 다른 키', () => {
-    expect(makeAiCacheKey('saju', 'a')).not.toBe(makeAiCacheKey('compat', 'a'));
-  });
 });
 
 describe('saveAiCache / loadAiCache', () => {

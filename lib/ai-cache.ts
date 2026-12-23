@@ -3,7 +3,7 @@ const PREFIX = 'saju-ai-cache:';
 const CACHE_VERSION = 3;
 const TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30일
 
-type CacheKind = 'saju' | 'compat';
+type CacheKind = 'saju';
 
 export function makeAiCacheKey(kind: CacheKind, ...parts: (string | number)[]): string {
   return `${PREFIX}v${CACHE_VERSION}:${kind}:${parts.join(':')}`;

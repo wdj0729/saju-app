@@ -1,4 +1,4 @@
-import { buildChatPrompt, buildSajuPrompt } from '../ai-prompts';
+import { buildSajuPrompt } from '../ai-prompts';
 import { parsePerson } from '../birth';
 
 const person = parsePerson({
@@ -36,24 +36,5 @@ describe('연말 프롬프트', () => {
     const prompt = buildSajuPrompt(person, NOVEMBER).messages[0].content;
     expect(prompt).toContain('2026년의 연주: 丙午');
     expect(prompt).not.toContain('중심으로 쓰세요');
-  });
-
-  it('대화는 내년 간지를 알고, 12월에만 다가오는 해를 중심으로 답한다', () => {
-    const ask = (today: typeof DECEMBER) =>
-      buildChatPrompt(person, today, [{ role: 'user', content: '이직해도 될까요?' }]).system;
-    expect(ask(DECEMBER)).toContain('내년(2027년)의 연주: 丁未');
-    expect(ask(DECEMBER)).toContain('다가오는 2027년의 흐름을 중심으로');
-    expect(ask(NOVEMBER)).not.toContain('다가오는');
-  });
-
-  it('입춘 전에는 지난해 간지와 함께 올해 간지도 알려준다', () => {
-    const ask = (month: number, day: number) =>
-      buildChatPrompt(person, { year: 2027, month, day }, [
-        { role: 'user', content: '이직해도 될까요?' },
-      ]).system;
-    expect(ask(1, 10)).toContain('입춘부터 시작되는 2027년의 연주: 丁未');
-    expect(ask(1, 10)).toContain('내년(2028년)의 연주: 戊申');
-    expect(ask(2, 10)).toContain('올해의 연주: 丁未');
-    expect(ask(2, 10)).not.toContain('입춘부터 시작되는');
   });
 });

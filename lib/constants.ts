@@ -40,14 +40,6 @@ export const OHAENG_BAR: Record<Ohaeng, string> = {
   수: 'bg-su',
 };
 
-export const OHAENG_COLORS: Record<Ohaeng, string> = {
-  목: '#4ade80',
-  화: '#f87171',
-  토: '#facc15',
-  금: '#e2e8f0',
-  수: '#60a5fa',
-};
-
 export const OHAENG_TEXT: Record<Ohaeng, string> = {
   목: 'text-mok',
   화: 'text-hwa',

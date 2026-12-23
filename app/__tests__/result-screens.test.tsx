@@ -1,11 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession, type SajuSessionInput } from '@/lib/session';
-import { calcCompatibility, saveCompatSession, type CompatRelation } from '@/lib/compatibility';
-import CompatibilityResultContent from '../compatibility/result/CompatibilityResultContent';
 import SajuResultContent from '../saju/result/SajuResultContent';
 
 const push = jest.fn();
@@ -36,7 +34,18 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('사주 결과', () => {
-  it('맨 위에 세 줄 요약을 보여준다', () => {
+  it('맨 위에 시·일·월·년을 보여주고, 바로가기 메뉴는 없다', () => {
+    open();
+    const { container } = render(<SajuResultContent />);
+    const body = container.querySelector('header')!.nextElementSibling!;
+    expect(body.textContent).toMatch(/^시정재己/);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    const chart = screen.getByRole('region', { name: '만세력' });
+    const summary = screen.getByRole('region', { name: '세 줄 요약' });
+    expect(chart.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('만세력 다음에 세 줄 요약을 보여준다', () => {
     open();
     render(<SajuResultContent />);
     const card = screen.getByRole('region', { name: '세 줄 요약' });
@@ -68,7 +77,7 @@ describe('사주 결과', () => {
     expect(chart.getByText(/기\(己\)를 넣어/)).toBeInTheDocument();
   });
 
-  it('만세력 위에 누구의 사주인지 보여준다', () => {
+  it('만세력 아래에 누구의 사주인지 보여준다', () => {
     open({ name: '' });
     render(<SajuResultContent />);
     const chart = within(screen.getByRole('region', { name: '만세력' }));
@@ -218,114 +227,13 @@ describe('사주 결과', () => {
     expect(screen.getByRole('button', { name: /이번 달/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('아래에서 궁합으로 갈 수 있고 운세 버튼은 없다', () => {
+  it('저장, 질문, 궁합, 공유 기능이 없다', () => {
     open();
     render(<SajuResultContent />);
-    expect(screen.queryByRole('button', { name: /신년운세|오늘 운세/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /이 사주로 궁합 보기/ }));
-    expect(push).toHaveBeenCalledWith('/compatibility');
-  });
-
-  it('바로가기를 누르면 그 자리로 옮겨 간다', () => {
-    const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function () {
-      scrolled.push(this.getAttribute('aria-label') ?? '');
-    };
-    open();
-    render(<SajuResultContent />);
-    const nav = within(screen.getByRole('navigation', { name: '결과 바로가기' }));
-    fireEvent.click(nav.getByRole('button', { name: '만세력' }));
-    fireEvent.click(nav.getByRole('button', { name: 'AI 풀이' }));
-    fireEvent.click(nav.getByRole('button', { name: '대운' }));
-    expect(scrolled).toEqual(['만세력', 'AI 풀이', '대운']);
-    expect(screen.getByRole('region', { name: '대운' })).toHaveFocus();
-  });
-});
-
-describe('궁합 결과', () => {
-  const openCompat = (relation?: CompatRelation, patchB: Partial<SajuSessionInput> = {}) => {
-    const personB = { ...input, name: '김철수', gender: 'M' as const, year: 1988, ...patchB };
-    const [a, b] = [input, personB].map((person) => ({
-      name: person.name,
-      gender: person.gender,
-      input: person,
-      result: calculateSaju(person),
-    }));
-    saveCompatSession({
-      personA: a,
-      personB: b,
-      relation,
-      compatibility: calcCompatibility(a.result, b.result, relation),
-    });
-    render(<CompatibilityResultContent />);
-  };
-  const requestAi = () => {
-    const fetchMock = jest.fn().mockReturnValue(new Promise(() => {}));
-    globalThis.fetch = fetchMock;
-    fireEvent.click(screen.getByRole('button', { name: 'AI 궁합 분석 요청하기' }));
-    return JSON.parse(fetchMock.mock.calls[0][1].body);
-  };
-
-  it('점수 아래에 두 사람의 사주와 생년월일을 나란히 보여준다', () => {
-    openCompat('lover', { hour: null });
-    const charts = within(screen.getByRole('region', { name: '두 사람의 사주' }));
-    const mine = charts.getByRole('group', { name: '홍길동의 사주' });
-    expect(mine).toHaveTextContent('1990.03.10 양력');
-    expect(mine).toHaveTextContent('사시(09~11시) · 여 · 만 36세');
-    // 시·일·월·년: 己巳 甲戌 己卯 庚午
     expect(
-      within(mine)
-        .getAllByText(/^[\u4e00-\u9fff]$/)
-        .map((e) => e.textContent)
-        .join('')
-    ).toBe('己甲己庚巳戌卯午');
-    expect(within(mine).getByText('甲').parentElement).toHaveClass('bg-mok');
-
-    const other = charts.getByRole('group', { name: '김철수의 사주' });
-    expect(other).toHaveTextContent('1988.03.10 양력');
-    expect(other).toHaveTextContent('시간 모름 · 남 · 만 38세');
-    expect(within(other).getAllByText(/^[\u4e00-\u9fff]$/)).toHaveLength(6);
-    expect(within(other).getByText('모름')).toBeInTheDocument();
-  });
-
-  it('생년월일이 없는 예전 궁합 결과도 여덟 글자는 보여준다', () => {
-    const result = calculateSaju(input);
-    const person = { name: '', gender: 'F' as const, result };
-    saveCompatSession({
-      personA: person,
-      personB: person,
-      compatibility: calcCompatibility(result, result),
-    });
-    render(<CompatibilityResultContent />);
-    const mine = screen.getByRole('group', { name: '나의 사주' });
-    expect(within(mine).getByText('甲')).toBeInTheDocument();
-    expect(mine).not.toHaveTextContent('양력');
-    expect(screen.getByRole('group', { name: '상대의 사주' })).toBeInTheDocument();
-  });
-
-  it('친구 궁합은 하트 없이 보여주고 관계를 AI에 보낸다', () => {
-    openCompat('friend');
-    expect(screen.getByText('친구 궁합')).toBeInTheDocument();
-    expect(screen.queryByText(/♡/)).not.toBeInTheDocument();
-    expect(requestAi().relation).toBe('friend');
-  });
-
-  it('관계가 없는 예전 결과는 연인으로 본다', () => {
-    openCompat();
-    expect(screen.getByText(/홍길동 ♡ 김철수/)).toBeInTheDocument();
-    expect(requestAi().relation).toBe('lover');
-  });
-
-  it('저장된 AI 풀이는 연인이면 그대로 쓰고, 친구에게는 보여주지 않는다', () => {
-    const key = 'saju-ai-cache:v3:compat:1990-3-10-9-S-F:1988-3-10-9-S-M';
-    localStorage.setItem(
-      key,
-      JSON.stringify({ v: 3, savedAt: Date.now(), sections: { ai: '연인 풀이' } })
-    );
-    openCompat('friend');
-    expect(screen.queryByText('연인 풀이')).not.toBeInTheDocument();
-    cleanup();
-    openCompat('lover');
-    expect(screen.getByText('연인 풀이')).toBeInTheDocument();
+      screen.queryByRole('button', { name: /저장|궁합|링크|이미지|공유|질문|보내기/ })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/저장해 두면|물어보기/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

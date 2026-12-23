@@ -16,18 +16,6 @@ const MINUTE_LIMIT: Limit = {
   message: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.',
 };
 
-// 대화는 캐시가 되지 않아 매번 비용이 들기 때문에 하루 한도를 따로 둔다.
-const CHAT_DAILY_LIMIT: Limit = {
-  limiter: new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(30, '1 d'),
-    prefix: '@upstash/ratelimit:chat',
-  }),
-  max: 30,
-  windowMs: 86_400_000,
-  message: '오늘 질문할 수 있는 횟수를 모두 사용했어요. 내일 다시 만나요.',
-};
-
 // 풀이는 생년월일만 바꾸면 캐시를 피해 계속 만들 수 있어 하루 한도를 둔다.
 // 통신사 회선은 여러 사람이 IP를 함께 쓰므로 한 사람이 쓰는 양보다 넉넉하게 잡는다.
 const ANALYSIS_DAILY_LIMIT: Limit = {
@@ -104,25 +92,17 @@ export async function getRateLimitResponse(req: NextRequest): Promise<Response |
   return tooMany(MINUTE_LIMIT.message, 60);
 }
 
-/** IP별 하루 한도를 먼저 보고, 통과한 요청만 전체 한도에서 센다. */
-async function getDailyLimitResponse(
-  req: NextRequest,
-  name: string,
-  limit: Limit
-): Promise<Response | null> {
-  if (!(await check(name, getClientIp(req), limit))) return tooMany(limit.message, 3600);
+/**
+ * 캐시에 없어 모델을 새로 호출하기 직전에만 부른다.
+ * IP별 하루 한도를 먼저 보고, 통과한 요청만 전체 한도에서 센다.
+ */
+export async function getAnalysisLimitResponse(req: NextRequest): Promise<Response | null> {
+  if (!(await check('analysis', getClientIp(req), ANALYSIS_DAILY_LIMIT))) {
+    return tooMany(ANALYSIS_DAILY_LIMIT.message, 3600);
+  }
   if (!(await check('total', 'all', TOTAL_DAILY_LIMIT))) {
     console.error('[rate-limit] 하루 전체 AI 호출 한도 도달:', totalDailyCalls);
     return tooMany(TOTAL_DAILY_LIMIT.message, 3600);
   }
   return null;
-}
-
-export function getChatLimitResponse(req: NextRequest): Promise<Response | null> {
-  return getDailyLimitResponse(req, 'chat', CHAT_DAILY_LIMIT);
-}
-
-/** 캐시에 없어 모델을 새로 호출하기 직전에만 부른다. */
-export function getAnalysisLimitResponse(req: NextRequest): Promise<Response | null> {
-  return getDailyLimitResponse(req, 'analysis', ANALYSIS_DAILY_LIMIT);
 }

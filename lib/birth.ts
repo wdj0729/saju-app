@@ -14,7 +14,7 @@ function isIntBetween(v: unknown, min: number, max: number): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 }
 
-/** 외부에서 들어온 생년월일시(API 요청, 공유 링크)를 검증하고 필요한 필드만 골라낸다. */
+/** 외부에서 들어온 생년월일시(API 요청)를 검증하고 필요한 필드만 골라낸다. */
 export function parseBirth(v: unknown): SajuInput | null {
   if (typeof v !== 'object' || v === null) return null;
   const r = v as Record<string, unknown>;

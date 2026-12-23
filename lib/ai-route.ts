@@ -11,8 +11,6 @@ interface CachedAiRouteOptions<T> {
   ttlSeconds: number;
   parse: (body: unknown) => T | null;
   build: (data: T, today: YMD) => MessageStreamParams;
-  /** 이용 횟수를 나눠 셀 이름. 없으면 kind를 쓴다. */
-  usageName?: (data: T) => string;
 }
 
 /** 분당 제한 → 검증 → 캐시 → (캐시에 없으면) 하루 제한 → 모델 호출 순서를 공유하는 AI 라우트 */
@@ -21,7 +19,6 @@ export function createCachedAiRoute<T>({
   ttlSeconds,
   parse,
   build,
-  usageName = () => kind,
 }: CachedAiRouteOptions<T>) {
   return async function POST(req: NextRequest): Promise<Response> {
     const limited = await getRateLimitResponse(req);
@@ -35,7 +32,7 @@ export function createCachedAiRoute<T>({
       ttlSeconds,
       () => getAnalysisLimitResponse(req)
     );
-    if (res.ok) await recordUsage(usageName(parsed.data));
+    if (res.ok) await recordUsage(kind);
     return res;
   };
 }

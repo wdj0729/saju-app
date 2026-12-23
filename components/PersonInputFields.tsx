@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
 import { getMaxDay, normalizeBirthForm, type BirthDraft } from '@/lib/birth-form';
 import { hasLeapMonth } from '@/lib/korean-lunar';
@@ -11,11 +11,6 @@ import HourInput from './HourInput';
 interface PersonInputFieldsProps {
   value: BirthDraft;
   onChange: (value: BirthDraft) => void;
-  showOptionalHints?: boolean;
-  namePlaceholder?: string;
-  compact?: boolean;
-  label?: string;
-  profileChips?: ReactNode;
 }
 
 const CALENDARS = [
@@ -24,33 +19,25 @@ const CALENDARS = [
   { label: '음력 윤달', isLunar: true, isLeapMonth: true },
 ];
 
-export default function PersonInputFields({
-  value,
-  onChange,
-  showOptionalHints = false,
-  namePlaceholder,
-  compact = false,
-  label,
-  profileChips,
-}: PersonInputFieldsProps) {
+export default function PersonInputFields({ value, onChange }: PersonInputFieldsProps) {
   const update = (patch: Partial<BirthDraft>) =>
     onChange(normalizeBirthForm({ ...value, ...patch }));
   const placeHint = useMemo(() => getPlaceHint(value), [value]);
   const optionClass = (selected: boolean) =>
-    `flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors disabled:opacity-40 ${
+    `flex-1 py-2.5 rounded-xl text-sm font-medium transition-colors disabled:opacity-40 ${
       selected ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
     }`;
 
-  const fields = (
+  return (
     <>
       <div>
-        <label className={LABEL_CLASS}>이름{showOptionalHints ? ' (선택)' : ''}</label>
+        <label className={LABEL_CLASS}>이름 (선택)</label>
         <input
           type="text"
           value={value.name}
           maxLength={20}
           onChange={(e) => update({ name: e.target.value })}
-          placeholder={namePlaceholder}
+          placeholder="이름을 입력하세요"
           className={INPUT_CLASS}
         />
       </div>
@@ -106,26 +93,9 @@ export default function PersonInputFields({
         />
       </div>
       <div>
-        <label className={LABEL_CLASS}>태어난 시{showOptionalHints ? ' (선택)' : ''}</label>
+        <label className={LABEL_CLASS}>태어난 시 (선택)</label>
         <HourInput value={value} onChange={update} placeHint={placeHint} />
       </div>
-    </>
-  );
-
-  if (label) {
-    return (
-      <div className="bg-card rounded-2xl px-4 py-4 flex flex-col gap-4">
-        <p className="text-xs font-semibold text-primary">{label}</p>
-        {profileChips}
-        {fields}
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {profileChips}
-      {fields}
     </>
   );
 }

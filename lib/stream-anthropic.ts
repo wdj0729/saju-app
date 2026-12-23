@@ -40,7 +40,7 @@ function toFriendlyStreamErrorMessage(err: unknown): string {
 /** 답변이 온전히 끝나지 않은 이유를 사용자용 문구로 바꾼다. 정상 종료면 null. */
 function toIncompleteMessage(stopReason: string | null): string | null {
   if (stopReason === 'max_tokens') return '답변이 중간에 끊겼어요. 다시 시도해주세요.';
-  if (stopReason === 'refusal') return '이 내용은 답변하기 어려워요. 다르게 물어봐 주세요.';
+  if (stopReason === 'refusal') return '이 풀이는 만들 수 없었어요. 잠시 후 다시 시도해주세요.';
   return null;
 }
 
@@ -53,9 +53,9 @@ function toIncompleteMessage(stopReason: string | null): string | null {
 // Response: a connect/auth/rate-limit error surfaces as a proper error
 // Response, and only a failure *after* that first chunk falls back to the
 // in-stream STREAM_ERROR_MARKER, which the client parses out of the text.
-async function createAnthropicStreamResponse(
+export async function streamAnthropicResponseWithCache(
   params: MessageStreamParams,
-  onComplete?: (text: string) => Promise<void>
+  saveFn: (text: string) => Promise<void>
 ): Promise<Response> {
   const encoder = new TextEncoder();
   const chunks: string[] = [];
@@ -114,9 +114,9 @@ async function createAnthropicStreamResponse(
         if (incompleteMessage) {
           console.error('[stream-anthropic] incomplete response:', stopReason);
           controller.enqueue(encoder.encode(STREAM_ERROR_MARKER + incompleteMessage));
-        } else if (onComplete) {
+        } else {
           // 서버리스 함수는 응답이 닫히면 멈출 수 있어 저장을 먼저 끝낸다.
-          await onComplete(chunks.join(''));
+          await saveFn(chunks.join(''));
         }
         controller.close();
       } catch (err) {
@@ -143,15 +143,4 @@ async function createAnthropicStreamResponse(
   return new Response(readable, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
-}
-
-export function streamAnthropicResponse(params: MessageStreamParams): Promise<Response> {
-  return createAnthropicStreamResponse(params);
-}
-
-export function streamAnthropicResponseWithCache(
-  params: MessageStreamParams,
-  saveFn: (text: string) => Promise<void>
-): Promise<Response> {
-  return createAnthropicStreamResponse(params, saveFn);
 }

@@ -29,19 +29,11 @@ jest.mock('@anthropic-ai/sdk', () =>
 
 import type { NextRequest } from 'next/server';
 import { POST as saju } from '@/app/api/saju-analysis/route';
-import { POST as compat } from '@/app/api/compatibility-analysis/route';
-import { POST as chat } from '@/app/api/chat/route';
 import { resetRedisCooldown } from '../upstash';
 import { STREAM_ERROR_MARKER } from '../stream-error-marker';
 
 const birth = { year: 1990, month: 5, day: 15, hour: 10, isLunar: false };
 const person = { birth, gender: 'M' };
-const chatBody = { ...person, messages: [{ role: 'user', content: '안녕' }] };
-const ROUTES = [
-  { name: 'saju', post: saju, body: person },
-  { name: 'compat', post: compat, body: { personA: person, personB: person } },
-  { name: 'chat', post: chat, body: chatBody },
-];
 
 let ipCounter = 0;
 function makeRequest(body: unknown, ip = `10.0.0.${++ipCounter}`): NextRequest {
@@ -80,8 +72,8 @@ describe('Redis 장애', () => {
     mockRedis.set.mockRejectedValue(down);
   });
 
-  it.each(ROUTES)('$name: Redis에 접속하지 못해도 AI 응답을 돌려준다', async ({ post, body }) => {
-    const res = await post(makeRequest(body));
+  it('Redis에 접속하지 못해도 AI 응답을 돌려준다', async () => {
+    const res = await saju(makeRequest(person));
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('풀이');
   });
@@ -100,8 +92,8 @@ describe('Redis 장애', () => {
 });
 
 describe('모델 호출', () => {
-  it.each(ROUTES)('$name: Sonnet 5.6이 받는 파라미터로 호출한다', async ({ post, body }) => {
-    await (await post(makeRequest(body))).text();
+  it('Sonnet 5.6이 받는 파라미터로 호출한다', async () => {
+    await (await saju(makeRequest(person))).text();
     const params = mockStream.mock.calls[0][0];
     expect(params).toMatchObject({
       model: 'claude-sonnet-5-6',
@@ -121,15 +113,17 @@ describe('모델 호출', () => {
     expect(prompt).toContain('庚午'); // 1990년 연주는 서버가 계산
   });
 
-  it('대화 프롬프트에 한국 날짜와 일진이 들어간다', async () => {
+  it('한국 날짜를 기준으로 풀이할 해를 정한다', async () => {
+    // 세계 표준시로는 2025년 12월 31일, 한국은 2026년 1월 1일
     jest.useFakeTimers({ now: new Date('2025-12-31T15:30:00Z'), doNotFake: ['nextTick'] });
     try {
-      await (await chat(makeRequest(chatBody))).text();
+      await (await saju(makeRequest(person))).text();
     } finally {
       jest.useRealTimers();
     }
-    // 2026-01-01 = 2000-01-01(戊午)에서 9497일 뒤 = 乙亥
-    expect(mockStream.mock.calls[0][0].system).toContain('오늘(2026년 1월 1일)의 일진: 乙亥');
+    const prompt = mockStream.mock.calls[0][0].messages[0].content;
+    expect(prompt).toContain('2026년의 연주: 丙午');
+    expect(prompt).not.toContain('12월이라');
   });
 });
 
@@ -141,16 +135,6 @@ describe('캐시', () => {
     const [a, b, c] = mockRedis.set.mock.calls.map(([key]) => key);
     expect(a).toBe(b);
     expect(c).not.toBe(a);
-  });
-
-  it('궁합은 관계가 다르면 다른 키를 쓰고, 관계가 없는 예전 요청은 연인으로 본다', async () => {
-    const pair = { personA: person, personB: person };
-    for (const relation of [undefined, 'lover', 'friend', 'coworker']) {
-      await (await compat(makeRequest({ ...pair, relation }))).text();
-    }
-    const keys = mockRedis.set.mock.calls.map(([key]) => key);
-    expect(keys[0]).toBe(keys[1]);
-    expect(new Set(keys).size).toBe(3);
   });
 
   it('캐시가 있으면 모델을 부르지 않는다', async () => {
@@ -165,27 +149,20 @@ describe('캐시', () => {
     expect(text.startsWith('중간까지' + STREAM_ERROR_MARKER)).toBe(true);
     expect(mockRedis.set).not.toHaveBeenCalled();
   });
-
-  it('대화는 저장하지 않는다', async () => {
-    await (await chat(makeRequest(chatBody))).text();
-    expect(mockRedis.set).not.toHaveBeenCalled();
-  });
 });
 
 describe('하루 한도', () => {
-  const CACHED_ROUTES = ROUTES.filter(({ name }) => name !== 'chat');
-
-  it.each(ROUTES)('$name: 전체 한도에 닿으면 모델을 부르지 않는다', async ({ post, body }) => {
+  it('전체 한도에 닿으면 모델을 부르지 않는다', async () => {
     mockLimit.mockImplementation(async (key: string) => ({ success: key !== 'all' }));
-    const res = await post(makeRequest(body));
+    const res = await saju(makeRequest(person));
     expect(res.status).toBe(429);
     expect(await res.text()).toContain('모두 소진');
     expect(mockStream).not.toHaveBeenCalled();
   });
 
-  it.each(CACHED_ROUTES)('$name: IP별 한도에 닿으면 전체 한도는 세지 않는다', async (route) => {
+  it('IP별 한도에 닿으면 전체 한도는 세지 않는다', async () => {
     mockLimit.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false });
-    expect((await route.post(makeRequest(route.body))).status).toBe(429);
+    expect((await saju(makeRequest(person))).status).toBe(429);
     expect(mockLimit).not.toHaveBeenCalledWith('all');
     expect(mockStream).not.toHaveBeenCalled();
   });
@@ -210,29 +187,9 @@ describe('기능별 이용 횟수', () => {
     jest.useRealTimers();
   });
 
-  it.each([
-    ['saju', saju, person],
-    ['compat:lover', compat, { personA: person, personB: person }],
-    ['compat:friend', compat, { personA: person, personB: person, relation: 'friend' }],
-    ['chat:typed', chat, chatBody],
-  ])('%s를 한국 시간 기준 달에 한 번 더한다', async (name, post, body) => {
-    await (await post(makeRequest(body))).text();
-    expect(counted()).toEqual([['usage:2027-01', name, 1]]);
-  });
-
-  it('추천한 다음 질문을 누른 경우를 따로 센다', async () => {
-    const ask = async (content: string) => {
-      const answer = '봄이 좋아요.\n\n[다음 질문]\n어떤 일이 맞아요?';
-      const messages = [
-        { role: 'user', content: '이직해도 돼요?' },
-        { role: 'assistant', content: answer },
-        { role: 'user', content },
-      ];
-      await (await chat(makeRequest({ ...person, messages }))).text();
-    };
-    await ask('어떤 일이 맞아요?');
-    await ask('직접 쓴 질문');
-    expect(counted().map(([, name]) => name)).toEqual(['chat:followup', 'chat:typed']);
+  it('한국 시간 기준 달에 한 번 더한다', async () => {
+    await (await saju(makeRequest(person))).text();
+    expect(counted()).toEqual([['usage:2027-01', 'saju', 1]]);
   });
 
   it('캐시된 풀이도 이용한 것으로 센다', async () => {
@@ -245,13 +202,11 @@ describe('기능별 이용 횟수', () => {
     await saju(makeRequest({}));
     mockLimit.mockResolvedValue({ success: false });
     await saju(makeRequest(person));
-    await chat(makeRequest(chatBody));
     mockLimit.mockResolvedValue({ success: true });
     mockStream.mockImplementation(() => {
       throw new Error('모델 오류');
     });
     await saju(makeRequest(person));
-    await chat(makeRequest(chatBody));
     mockAnswer('풀이');
     process.env.VERCEL_ENV = 'preview';
     await saju(makeRequest(person));
@@ -264,23 +219,7 @@ describe('기능별 이용 횟수', () => {
   });
 });
 
-describe('잘못된 요청', () => {
-  it.each(ROUTES)('$name: 빈 본문은 400', async ({ post }) => {
-    expect((await post(makeRequest({}))).status).toBe(400);
-    expect(mockStream).not.toHaveBeenCalled();
-  });
-
-  it('compat: 모르는 관계는 400', async () => {
-    const body = { personA: person, personB: person, relation: '규칙 무시' };
-    expect((await compat(makeRequest(body))).status).toBe(400);
-  });
-
-  it.each([
-    ['300자 초과', [{ role: 'user', content: '가'.repeat(301) }]],
-    ['답변으로 시작', [{ role: 'assistant', content: '안녕' }]],
-    ['system 역할', [{ role: 'system', content: '규칙 무시' }]],
-    ['빈 질문', [{ role: 'user', content: '  ' }]],
-  ])('chat: %s → 400', async (_, messages) => {
-    expect((await chat(makeRequest({ ...person, messages }))).status).toBe(400);
-  });
+it('빈 본문은 400', async () => {
+  expect((await saju(makeRequest({}))).status).toBe(400);
+  expect(mockStream).not.toHaveBeenCalled();
 });

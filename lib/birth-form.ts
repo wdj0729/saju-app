@@ -3,7 +3,7 @@ import type { Gender } from './birth';
 import type { SajuSessionInput } from './session';
 import { getLunarMonthDays, hasLeapMonth } from './korean-lunar';
 
-/** 입력이 끝난 폼의 값. 세션·프로필에 저장되는 입력과 같은 모양을 쓴다. */
+/** 입력이 끝난 폼의 값. 세션에 저장되는 입력과 같은 모양을 쓴다. */
 export type BirthFormValue = SajuSessionInput;
 
 export type TimeMode = 'unknown' | 'sijin' | 'exact';
@@ -75,8 +75,8 @@ export function validateBirthForm(
   return { value: { ...rest, year, month, day, gender } };
 }
 
-/** 저장된 프로필이나 지난 입력을 폼에 채울 값으로 바꾼다. */
-export function profileToBirthForm(saved: SajuSessionInput): BirthFormValue {
+/** 지난 입력을 폼에 채울 값으로 바꾼다. */
+export function inputToBirthForm(saved: SajuSessionInput): BirthFormValue {
   return {
     name: saved.name,
     year: saved.year,

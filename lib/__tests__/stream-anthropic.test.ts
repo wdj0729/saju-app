@@ -8,7 +8,7 @@ jest.mock('@anthropic-ai/sdk', () => {
   }));
 });
 
-import { streamAnthropicResponse, streamAnthropicResponseWithCache } from '../stream-anthropic';
+import { streamAnthropicResponseWithCache } from '../stream-anthropic';
 import { STREAM_ERROR_MARKER } from '../stream-error-marker';
 
 function textDelta(text: string) {
@@ -60,11 +60,11 @@ beforeEach(() => {
   mockStream.mockReset();
 });
 
-describe('streamAnthropicResponse', () => {
+describe('응답 스트리밍', () => {
   it('정상 스트리밍 시 전체 텍스트를 본문으로 반환', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([textDelta('안녕'), textDelta('하세요')]));
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
 
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('안녕하세요');
@@ -73,7 +73,7 @@ describe('streamAnthropicResponse', () => {
   it('첫 청크 전(연결 단계) 에러는 상태 코드와 본문에 담긴 에러 응답으로 반환', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([], new Error('auth failed')));
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
 
     expect(res.ok).toBe(false);
     expect(await res.text()).toBe('분석 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
@@ -82,7 +82,7 @@ describe('streamAnthropicResponse', () => {
   it('429 에러는 요청 과다 메시지로 매핑', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([], { status: 429 }));
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
 
     expect(res.ok).toBe(false);
     expect(await res.text()).toBe('요청이 너무 많아요. 잠시 후 다시 시도해주세요.');
@@ -91,7 +91,7 @@ describe('streamAnthropicResponse', () => {
   it('5xx 에러는 일시적 서비스 오류 메시지로 매핑', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([], { status: 503 }));
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
 
     expect(res.ok).toBe(false);
     expect(await res.text()).toBe('AI 서비스에 일시적인 오류가 발생했어요.');
@@ -100,7 +100,7 @@ describe('streamAnthropicResponse', () => {
   it('첫 청크 이후(스트리밍 도중) 에러는 이미 커밋된 200 응답 본문에 마커로 실어 보냄', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([textDelta('부분 결과')], { status: 500 }));
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
 
     // 스트리밍이 이미 시작된 뒤라 상태 코드를 바꿀 수 없다 — 200으로 커밋된 채
     // 마커를 통해서만 에러를 전달할 수 있다는 것이 이 테스트의 핵심 가정.
@@ -115,7 +115,7 @@ describe('streamAnthropicResponse', () => {
     const fake = hangingAnthropicStream([textDelta('첫 청크')]);
     mockStream.mockReturnValue(fake);
 
-    const res = await streamAnthropicResponse({} as never);
+    const res = await streamAnthropicResponseWithCache({} as never, async () => {});
     // 두 번째 청크를 기다리는(=스트리밍 도중) 상태에서 클라이언트가 연결을 끊는다.
     await res.body!.cancel('client disconnected');
 
@@ -123,7 +123,7 @@ describe('streamAnthropicResponse', () => {
   });
 });
 
-describe('streamAnthropicResponseWithCache', () => {
+describe('풀이 저장', () => {
   it('정상 완료 시 saveFn을 전체 텍스트로 호출', async () => {
     mockStream.mockReturnValue(fakeAnthropicStream([textDelta('안녕'), textDelta('하세요')]));
     const saveFn = jest.fn().mockResolvedValue(undefined);
