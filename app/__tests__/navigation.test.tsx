@@ -1,10 +1,12 @@
 /**
  * @jest-environment jsdom
  */
+import { StrictMode } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import BottomNav from '@/components/BottomNav';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
+import { setPrefillA } from '@/lib/compatibility-prefill';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { loadSession, saveSession, type SajuSessionInput } from '@/lib/session';
 import SajuLoader from '../saju/SajuLoader';
@@ -99,6 +101,17 @@ it('궁합은 방금 본 사주를 내 정보에만 채운다', () => {
   expect(partner).toHaveValue('');
   fireEvent.click(screen.getByRole('button', { name: '궁합 분석하기' }));
   expect(screen.getByRole('alert')).toHaveTextContent('상대방 정보: 성별을 선택해주세요');
+});
+
+it('궁합은 고른 프로필을 방금 본 사주보다 먼저 쓴다', () => {
+  saveInput();
+  setPrefillA({ ...input, id: 'p2', year: 1985, ilgan: '癸', createdAt: 0 });
+  render(
+    <StrictMode>
+      <CompatibilityLoader />
+    </StrictMode>
+  );
+  expect(screen.getAllByLabelText('년도')[0]).toHaveValue('1985');
 });
 
 describe('하단 사주 탭', () => {

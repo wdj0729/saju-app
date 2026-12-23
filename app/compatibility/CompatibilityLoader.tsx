@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { calculateSaju } from '@/lib/saju-calculator';
 import {
@@ -35,7 +35,12 @@ export default function CompatibilityLoader() {
   const [formB, setFormB] = useState<BirthDraft>(emptyBirthForm);
   const [error, setError] = useState('');
 
+  // 넘겨받은 프로필은 한 번 읽고 지운다. 개발 모드에서 effect가 두 번 실행돼도 덮어쓰지 않게 한다.
+  const isInitialized = useRef(false);
+
   useEffect(() => {
+    if (isInitialized.current) return;
+    isInitialized.current = true;
     setProfiles(loadProfiles());
     const prefill = getPrefillA();
     if (prefill) {

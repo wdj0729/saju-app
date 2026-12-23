@@ -261,6 +261,9 @@ export function buildChatPrompt(
   messages: ChatMessage[]
 ): MessageStreamParams {
   const nextYear = today.year + 1;
+  // 연주는 입춘에 바뀌므로 1월~입춘 전의 ‘올해의 연주’는 지난해 간지다. 올해 간지도 따로 알려준다.
+  const isBeforeIpchun =
+    getYearPillar(today.year, today.month, today.day).gan !== getYearPillar(today.year, 6, 1).gan;
   return {
     ...AI_BASE_PARAMS,
     max_tokens: 4096,
@@ -273,6 +276,15 @@ export function buildChatPrompt(
       '',
       '지금 들어오는 기운',
       ...describeNow(person.saju, today),
+      ...(isBeforeIpchun
+        ? [
+            describePeriodPillar(
+              `입춘부터 시작되는 ${today.year}년의 연주`,
+              getYearPillar(today.year, 6, 1),
+              person.saju
+            ),
+          ]
+        : []),
       describePeriodPillar(
         `내년(${nextYear}년)의 연주`,
         getYearPillar(nextYear, 6, 1),
