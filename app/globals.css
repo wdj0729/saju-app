@@ -21,11 +21,16 @@ html {
   color-scheme: dark;
 }
 
+/* 가로로 돌렸을 때 옆쪽 노치를 피한다. */
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
 @layer utilities {
   /* 아이폰의 시계·노치와 아래쪽 막대를 피하고, 내용이 맨 위에 붙지 않게 조금 내린다. */
   .screen-space {
-    padding: calc(env(safe-area-inset-top) + 1.5rem) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding-top: calc(env(safe-area-inset-top) + 1.5rem);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .bg-primary-gradient {
