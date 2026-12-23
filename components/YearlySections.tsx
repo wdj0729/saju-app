@@ -56,13 +56,15 @@ function YearlySections({
           </button>
         </div>
       )}
-      <SectionCards
-        keys={YEARLY_SECTION_KEYS}
-        meta={SECTION_META}
-        sections={sections}
-        activeSection={activeSection}
-        isStreaming={isStreaming}
-      />
+      {(hasContent || isStreaming) && (
+        <SectionCards
+          keys={YEARLY_SECTION_KEYS}
+          meta={SECTION_META}
+          sections={sections}
+          activeSection={activeSection}
+          isStreaming={isStreaming}
+        />
+      )}
       {isStreaming && onAbort && (
         <button
           onClick={onAbort}

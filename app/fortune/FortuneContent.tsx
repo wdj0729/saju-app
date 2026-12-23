@@ -3,22 +3,23 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loadSession } from '@/lib/session';
-import { FORTUNE_TEXT, getDayVariantIndex } from '@/lib/fortune-text';
+import { getPeriodFortune, type FortunePeriodKey } from '@/lib/period-fortune';
+import { getKstDate } from '@/lib/kst';
+import { makeBirthKey } from '@/lib/birth';
+import { toSajuInput } from '@/lib/birth-form';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import ShareButton from '@/components/ShareButton';
 import BackButton from '@/components/BackButton';
 import AiContent from '@/components/AiContent';
 import { useAiText } from '@/hooks/useAiText';
-import { makeFortuneDayCacheKey } from '@/lib/ai-cache';
+import { makeAiCacheKey } from '@/lib/ai-cache';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
-import { getDayPillar } from '@/lib/saju-calculator';
 import { OHAENG_LABEL } from '@/lib/constants';
 
-type Period = '오늘' | '이달' | '올해';
-
-const PERIODS: Period[] = ['오늘', '이달', '올해'];
+const PERIODS: FortunePeriodKey[] = ['오늘', '이달', '올해'];
+const PILLAR_UNIT: Record<FortunePeriodKey, string> = { 오늘: '일', 이달: '월', 올해: '년' };
 
 function FortuneSkeleton() {
   return (
@@ -54,44 +55,28 @@ function FortuneSkeleton() {
 export default function FortuneContent() {
   const router = useRouter();
   const session = useSessionOrRedirect(loadSession, null);
-  const [activeTab, setActiveTab] = useState<Period>('오늘');
+  const [activeTab, setActiveTab] = useState<FortunePeriodKey>('오늘');
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const [todayDate] = useState(() => new Date());
+  const [today] = useState(() => getKstDate());
 
   const fortuneDayCacheKey = useMemo(() => {
     if (!session || session === 'not-found') return undefined;
-    return makeFortuneDayCacheKey(
-      session.input.year,
-      session.input.month,
-      session.input.day,
-      session.input.hour,
-      session.input.isLunar,
-      todayDate.getFullYear(),
-      todayDate.getMonth() + 1,
-      todayDate.getDate()
+    return makeAiCacheKey(
+      'daily',
+      makeBirthKey(session.input, session.input.gender),
+      `${today.year}-${today.month}-${today.day}`
     );
-  }, [session, todayDate]);
+  }, [session, today]);
 
   const { aiText, isStreaming, aiError, request, abort } = useAiText(fortuneDayCacheKey);
-  const todayDateStr = `${todayDate.getFullYear()}년 ${todayDate.getMonth() + 1}월 ${todayDate.getDate()}일`;
-
-  const todayIljin = useMemo(() => {
-    const pillar = getDayPillar(
-      todayDate.getFullYear(),
-      todayDate.getMonth() + 1,
-      todayDate.getDate()
-    );
-    return `${pillar.gan}${pillar.ji}일 (${OHAENG_LABEL[pillar.ganElement]})`;
-  }, [todayDate]);
+  const todayDateStr = `${today.year}년 ${today.month}월 ${today.day}일`;
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
-    const { ilgan, ohaeng, year, month, day, hour } = session.result;
     void request('/api/ai-analysis', {
-      ilgan,
-      ohaeng,
-      pillars: { year, month, day, hour: hour ?? null },
+      birth: toSajuInput(session.input),
+      gender: session.input.gender,
     });
   }, [request, session]);
 
@@ -105,11 +90,11 @@ export default function FortuneContent() {
   if (!session) return <FortuneSkeleton />;
 
   const { ilgan } = session.result;
-  const fortune = FORTUNE_TEXT[ilgan] ?? FORTUNE_TEXT['甲'];
-  const currentPeriod =
-    activeTab === '오늘' ? fortune.오늘[getDayVariantIndex(todayDate)] : fortune[activeTab];
+  const currentPeriod = getPeriodFortune(session.result, activeTab, today);
+  const { pillar } = currentPeriod;
+  const pillarText = `${pillar.gan}${pillar.ji}${PILLAR_UNIT[activeTab]} (${OHAENG_LABEL[pillar.ganElement]})`;
 
-  function handleTabChange(tab: Period) {
+  function handleTabChange(tab: FortunePeriodKey) {
     setActiveTab(tab);
     setIsExpanded(false);
   }
@@ -159,7 +144,7 @@ export default function FortuneContent() {
               <p className="text-xs text-muted">
                 💫 {activeTab}의 운세 · {ilgan} 일간
               </p>
-              {activeTab === '오늘' && <p className="text-xs text-muted">일진 {todayIljin}</p>}
+              <p className="text-xs text-muted">{pillarText}</p>
             </div>
             <p className="text-sm text-primary leading-relaxed">{currentPeriod.summary}</p>
           </div>

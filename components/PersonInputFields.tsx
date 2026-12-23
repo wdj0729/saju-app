@@ -2,25 +2,14 @@
 
 import type { ReactNode } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
+import { getMaxDay, normalizeBirthForm, type BirthFormValue } from '@/lib/birth-form';
+import { hasLeapMonth } from '@/lib/korean-lunar';
 import DateInput from './DateInput';
 import HourInput from './HourInput';
 
 interface PersonInputFieldsProps {
-  name: string;
-  onNameChange: (v: string) => void;
-  gender: 'M' | 'F';
-  onGenderChange: (v: 'M' | 'F') => void;
-  isLunar: boolean;
-  onIsLunarChange: (v: boolean) => void;
-  year: number;
-  month: number;
-  day: number;
-  maxDay: number;
-  onYearChange: (v: number) => void;
-  onMonthChange: (v: number) => void;
-  onDayChange: (v: number) => void;
-  hourValue: number | null;
-  onHourChange: (v: number | null) => void;
+  value: BirthFormValue;
+  onChange: (value: BirthFormValue) => void;
   showOptionalHints?: boolean;
   namePlaceholder?: string;
   compact?: boolean;
@@ -28,36 +17,37 @@ interface PersonInputFieldsProps {
   profileChips?: ReactNode;
 }
 
+const CALENDARS = [
+  { label: '양력', isLunar: false, isLeapMonth: false },
+  { label: '음력', isLunar: true, isLeapMonth: false },
+  { label: '음력 윤달', isLunar: true, isLeapMonth: true },
+];
+
 export default function PersonInputFields({
-  name,
-  onNameChange,
-  gender,
-  onGenderChange,
-  isLunar,
-  onIsLunarChange,
-  year,
-  month,
-  day,
-  maxDay,
-  onYearChange,
-  onMonthChange,
-  onDayChange,
-  hourValue,
-  onHourChange,
+  value,
+  onChange,
   showOptionalHints = false,
   namePlaceholder,
   compact = false,
   label,
   profileChips,
 }: PersonInputFieldsProps) {
+  const update = (patch: Partial<BirthFormValue>) =>
+    onChange(normalizeBirthForm({ ...value, ...patch }));
+  const optionClass = (selected: boolean) =>
+    `flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors disabled:opacity-40 ${
+      selected ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
+    }`;
+
   const fields = (
     <>
       <div>
         <label className={LABEL_CLASS}>이름{showOptionalHints ? ' (선택)' : ''}</label>
         <input
           type="text"
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
+          value={value.name}
+          maxLength={20}
+          onChange={(e) => update({ name: e.target.value })}
           placeholder={namePlaceholder}
           className={INPUT_CLASS}
         />
@@ -69,10 +59,8 @@ export default function PersonInputFields({
             <button
               key={g}
               type="button"
-              onClick={() => onGenderChange(g)}
-              className={`flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors ${
-                gender === g ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
-              }`}
+              onClick={() => update({ gender: g })}
+              className={optionClass(value.gender === g)}
             >
               {g === 'M' ? '남성' : '여성'}
             </button>
@@ -82,16 +70,17 @@ export default function PersonInputFields({
       <div>
         <label className={LABEL_CLASS}>양력 / 음력</label>
         <div className="flex gap-2">
-          {([false, true] as const).map((lunar) => (
+          {CALENDARS.map(({ label: calendarLabel, isLunar, isLeapMonth }) => (
             <button
-              key={String(lunar)}
+              key={calendarLabel}
               type="button"
-              onClick={() => onIsLunarChange(lunar)}
-              className={`flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors ${
-                isLunar === lunar ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
-              }`}
+              disabled={isLeapMonth && !hasLeapMonth(value.year, value.month)}
+              onClick={() => update({ isLunar, isLeapMonth })}
+              className={optionClass(
+                value.isLunar === isLunar && (value.isLeapMonth ?? false) === isLeapMonth
+              )}
             >
-              {lunar ? '음력' : '양력'}
+              {calendarLabel}
             </button>
           ))}
         </div>
@@ -99,18 +88,18 @@ export default function PersonInputFields({
       <div>
         <label className={LABEL_CLASS}>생년월일</label>
         <DateInput
-          year={year}
-          month={month}
-          day={day}
-          maxDay={maxDay}
-          onYearChange={onYearChange}
-          onMonthChange={onMonthChange}
-          onDayChange={onDayChange}
+          year={value.year}
+          month={value.month}
+          day={value.day}
+          maxDay={getMaxDay(value)}
+          onYearChange={(year) => update({ year })}
+          onMonthChange={(month) => update({ month })}
+          onDayChange={(day) => update({ day })}
         />
       </div>
       <div>
         <label className={LABEL_CLASS}>태어난 시{showOptionalHints ? ' (선택)' : ''}</label>
-        <HourInput value={hourValue} onChange={onHourChange} />
+        <HourInput value={value} onChange={update} />
       </div>
     </>
   );

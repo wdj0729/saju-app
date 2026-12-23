@@ -1,13 +1,8 @@
-import type { SajuResult } from './saju-calculator';
+import type { SajuInput, SajuResult } from './saju-calculator';
 import { createSessionStore } from './session-store';
 
-export interface SajuSessionInput {
+export interface SajuSessionInput extends SajuInput {
   name: string;
-  year: number;
-  month: number;
-  day: number;
-  hour: number | null;
-  isLunar: boolean;
   gender: 'M' | 'F';
 }
 

@@ -11,7 +11,8 @@ function ShareLoader() {
   const params = useSearchParams();
 
   useEffect(() => {
-    const d = params.get('d');
+    // 예전에 공유된 ?d= 링크도 계속 열리게 한다.
+    const d = new URLSearchParams(window.location.hash.slice(1)).get('d') ?? params.get('d');
     if (!d) {
       router.replace('/saju');
       return;
@@ -22,24 +23,9 @@ function ShareLoader() {
       return;
     }
     try {
-      const result = calculateSaju({
-        year: payload.year,
-        month: payload.month,
-        day: payload.day,
-        hour: payload.hour,
-        isLunar: payload.isLunar,
-      });
       saveSession({
-        input: {
-          name: payload.name ?? '',
-          year: payload.year,
-          month: payload.month,
-          day: payload.day,
-          hour: payload.hour,
-          isLunar: payload.isLunar,
-          gender: payload.gender,
-        },
-        result,
+        input: { ...payload, name: payload.name ?? '' },
+        result: calculateSaju(payload),
       });
       router.replace('/saju/result');
     } catch {

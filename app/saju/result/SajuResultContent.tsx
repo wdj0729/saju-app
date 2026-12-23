@@ -4,6 +4,10 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loadSession } from '@/lib/session';
 import { makeAiCacheKey } from '@/lib/ai-cache';
+import { makeBirthKey } from '@/lib/birth';
+import { toSajuInput } from '@/lib/birth-form';
+import { getKstDate } from '@/lib/kst';
+import { analyzeStructure } from '@/lib/saju-structure';
 import { GAN_OHAENG, JI_OHAENG } from '@/lib/saju-data';
 import { OHAENG_TEXT } from '@/lib/constants';
 import { getYearPillar } from '@/lib/saju-calculator';
@@ -20,6 +24,8 @@ import IljuCard from '@/components/IljuCard';
 import OhaengChart from '@/components/OhaengChart';
 import OhaengAdvice from '@/components/OhaengAdvice';
 import SinsalCard from '@/components/SinsalCard';
+import SajuStructureCard from '@/components/SajuStructureCard';
+import SajuChat from '@/components/SajuChat';
 import DaewoonChart from '@/components/DaewoonChart';
 import AiSections from '@/components/AiSections';
 import ShareButton from '@/components/ShareButton';
@@ -74,7 +80,7 @@ export default function SajuResultContent() {
   const cacheKey = useMemo(() => {
     const s = loadSession();
     if (!s) return undefined;
-    return makeAiCacheKey(s.input.year, s.input.month, s.input.day, s.input.hour, s.input.isLunar);
+    return makeAiCacheKey('saju', makeBirthKey(s.input, s.input.gender), getKstDate().year);
   }, []);
 
   const { sections, activeSection, isStreaming, aiError, request, abort } = useAiSections(cacheKey);
@@ -82,63 +88,44 @@ export default function SajuResultContent() {
     setIsSaved(isProfileSaved(s.input))
   );
 
-  const [{ todayYear, todayMonth, todayDate }] = useState(() => {
-    const d = new Date();
-    return { todayYear: d.getFullYear(), todayMonth: d.getMonth() + 1, todayDate: d.getDate() };
-  });
+  const [today] = useState(() => getKstDate());
 
   const daewoon = useMemo(() => {
     if (!session || session === 'not-found' || !session.input.gender) return null;
     return calculateDaewoon(
-      {
-        year: session.input.year,
-        month: session.input.month,
-        day: session.input.day,
-        hour: session.input.hour,
-        isLunar: session.input.isLunar,
-      },
+      session.input,
       session.input.gender,
       session.result.year,
       session.result.month
     );
   }, [session]);
 
+  const structure = useMemo(
+    () => (session && session !== 'not-found' ? analyzeStructure(session.result) : null),
+    [session]
+  );
+  const sajuInput = useMemo(
+    () => (session && session !== 'not-found' ? toSajuInput(session.input) : null),
+    [session]
+  );
+
+  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
+  const solarBirth = session && session !== 'not-found' ? session.result.solar : undefined;
+  const birthYear =
+    solarBirth?.year ?? (session && session !== 'not-found' ? session.input.year : 0);
   const currentAge = useMemo(() => {
     if (!session || session === 'not-found') return 0;
-    return calcMadeAge(session.input.year, session.input.month, session.input.day);
+    const { year, month, day } = session.result.solar ?? session.input;
+    return calcMadeAge(year, month, day);
   }, [session]);
-
-  const currentDaewoon = useMemo(
-    () => daewoon?.pillars.find((p) => p.startAge <= currentAge && currentAge <= p.endAge),
-    [daewoon, currentAge]
-  );
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
-    const { input, result } = session;
     request('/api/saju-analysis', {
-      ilgan: result.ilgan,
-      ohaeng: result.ohaeng,
-      pillars: {
-        year: result.year,
-        month: result.month,
-        day: result.day,
-        hour: result.hour ?? null,
-      },
-      name: input.name || undefined,
-      gender: input.gender,
-      birthYear: input.year,
-      currentAge,
-      currentDaewoon: currentDaewoon
-        ? {
-            gan: currentDaewoon.gan,
-            ji: currentDaewoon.ji,
-            startAge: currentDaewoon.startAge,
-            endAge: currentDaewoon.endAge,
-          }
-        : undefined,
+      birth: toSajuInput(session.input),
+      gender: session.input.gender,
     });
-  }, [request, session, currentAge, currentDaewoon]);
+  }, [request, session]);
 
   const handleSave = useCallback(() => {
     if (!session || session === 'not-found') return;
@@ -152,17 +139,12 @@ export default function SajuResultContent() {
 
   const handleLinkShare = useCallback(() => {
     if (!session || session === 'not-found') return;
-    const { input } = session;
+    // 생년월일시는 # 뒤에 담아 서버와 방문 통계에 남지 않게 하고, 이름은 넣지 않는다.
     const encoded = encodeSajuShare({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      isLunar: input.isLunar,
-      gender: input.gender,
-      name: input.name || undefined,
+      ...toSajuInput(session.input),
+      gender: session.input.gender,
     });
-    const url = `${window.location.origin}/saju/share?d=${encoded}`;
+    const url = `${window.location.origin}/saju/share#d=${encoded}`;
     navigator.clipboard.writeText(url).then(
       () => {
         setLinkCopied(true);
@@ -196,6 +178,18 @@ export default function SajuResultContent() {
       <div className="flex flex-col gap-6 px-4 py-6 flex-1">
         <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
 
+        {result.adjustedTime && (
+          <p className="text-xs text-muted text-center">
+            🕐 서머타임·지역 보정 후 {result.adjustedTime} 기준으로 계산했어요
+          </p>
+        )}
+        {result.isTermDay && (
+          <p className="text-xs text-to text-center leading-relaxed">
+            절기가 바뀌는 날에 태어나 시각에 따라 월주가 달라질 수 있어요. 태어난 시를 알면 더
+            정확해져요.
+          </p>
+        )}
+
         <IljuCard gan={result.day.gan} ji={result.day.ji} />
 
         <div className="bg-card rounded-2xl p-4">
@@ -203,15 +197,17 @@ export default function SajuResultContent() {
           <OhaengChart ohaeng={result.ohaeng} />
         </div>
 
-        <OhaengAdvice ohaeng={result.ohaeng} />
+        {structure && <SajuStructureCard structure={structure} />}
+
+        {structure && <OhaengAdvice target={structure.yongsin} />}
 
         <SinsalCard saju={result} />
 
         <SeunSection
           ilganElement={GAN_OHAENG[result.ilgan]}
-          todayYear={todayYear}
-          todayMonth={todayMonth}
-          todayDate={todayDate}
+          todayYear={today.year}
+          todayMonth={today.month}
+          todayDate={today.day}
         />
 
         <div className="bg-card rounded-2xl p-4">
@@ -226,12 +222,14 @@ export default function SajuResultContent() {
           />
         </div>
 
+        {sajuInput && <SajuChat birth={sajuInput} gender={input.gender} />}
+
         {daewoon && (
           <DaewoonChart
             result={daewoon}
             currentAge={currentAge}
             ilganElement={GAN_OHAENG[result.ilgan]}
-            birthYear={input.year}
+            birthYear={birthYear}
           />
         )}
       </div>

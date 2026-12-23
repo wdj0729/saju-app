@@ -64,13 +64,15 @@ function AiSections({
           </button>
         </div>
       )}
-      <SectionCards
-        keys={SECTION_KEYS}
-        meta={SECTION_META}
-        sections={sections}
-        activeSection={activeSection}
-        isStreaming={isStreaming}
-      />
+      {(hasContent || isStreaming) && (
+        <SectionCards
+          keys={SECTION_KEYS}
+          meta={SECTION_META}
+          sections={sections}
+          activeSection={activeSection}
+          isStreaming={isStreaming}
+        />
+      )}
       {isStreaming && onAbort && (
         <button
           onClick={onAbort}

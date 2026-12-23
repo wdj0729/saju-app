@@ -1,61 +1,20 @@
-import { NextRequest } from 'next/server';
-import {
-  parseBody,
-  streamAnthropicResponse,
-  formatOhaeng,
-  isNamedOhaengData,
-  type NamedOhaengData,
-} from '@/lib/stream-anthropic';
-import { AI_MODEL } from '@/lib/anthropic';
-import { getRateLimitResponse } from '@/lib/rate-limit';
+import { createCachedAiRoute } from '@/lib/ai-route';
+import { buildCompatibilityPrompt } from '@/lib/ai-prompts';
+import { parsePerson, type Person } from '@/lib/birth';
 
-type PersonData = NamedOhaengData;
+export const maxDuration = 60;
 
-interface CompatibilityAnalysisRequest {
-  personA: PersonData;
-  personB: PersonData;
-  score: number;
-  grade: string;
+function parseCompatibilityRequest(v: unknown): { a: Person; b: Person } | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const { personA, personB } = v as Record<string, unknown>;
+  const a = parsePerson(personA);
+  const b = parsePerson(personB);
+  return a && b ? { a, b } : null;
 }
 
-function isCompatibilityAnalysisRequest(v: unknown): v is CompatibilityAnalysisRequest {
-  if (typeof v !== 'object' || v === null) return false;
-  const r = v as Record<string, unknown>;
-  return (
-    isNamedOhaengData(r.personA) &&
-    isNamedOhaengData(r.personB) &&
-    typeof r.score === 'number' &&
-    typeof r.grade === 'string'
-  );
-}
-
-export async function POST(req: NextRequest): Promise<Response> {
-  const rateLimitRes = await getRateLimitResponse(req);
-  if (rateLimitRes) return rateLimitRes;
-  const parsed = await parseBody(req, isCompatibilityAnalysisRequest);
-  if (parsed instanceof Response) return parsed;
-  const { personA, personB, score, grade } = parsed.data;
-
-  const nameA = personA.name || '첫 번째 분';
-  const nameB = personB.name || '두 번째 분';
-
-  const ohaengTextA = formatOhaeng(personA.ohaeng);
-  const ohaengTextB = formatOhaeng(personB.ohaeng);
-
-  return streamAnthropicResponse({
-    model: AI_MODEL,
-    max_tokens: 1024,
-    messages: [
-      {
-        role: 'user',
-        content: `당신은 30년 경력의 명리학 전문가입니다. 두 사람의 사주 오행을 바탕으로 궁합을 한국어로 해석해주세요.
-
-${nameA}: 일간 ${personA.ilgan}, 오행 분포 ${ohaengTextA}
-${nameB}: 일간 ${personB.ilgan}, 오행 분포 ${ohaengTextB}
-궁합 점수: ${score}점 (${grade})
-
-**연애·감정**, **결혼·생활**, **직업·사회** 측면에서 각 2~3문장씩 구체적이고 친근한 말투로 설명해주세요.`,
-      },
-    ],
-  });
-}
+export const POST = createCachedAiRoute({
+  kind: 'compat',
+  ttlSeconds: 60 * 60 * 24 * 30,
+  parse: parseCompatibilityRequest,
+  build: ({ a, b }) => buildCompatibilityPrompt(a, b),
+});

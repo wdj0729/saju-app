@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 사주팔자
 
-## Getting Started
+생년월일시로 사주팔자를 계산하고, Claude가 쉬운 말로 풀어주는 웹앱입니다. 회원 가입 없이 쓰며 프로필은 브라우저에만 저장됩니다.
 
-First, run the development server:
+## 기능
+
+- 사주 원국(십성 포함), 일주론, 오행 분포, 신강·신약과 용신(간이 판정), 신살, 대운·세운
+- 오늘·이달·올해 운세, 신년운세와 월별 운세, 두 사람 궁합
+- AI 풀이와 사주 대화(질문하기)
+- 프로필 저장·내보내기, 결과 이미지·링크 공유, PWA
+
+## 만세력 계산 기준
+
+| 항목      | 기준                                                                    |
+| --------- | ----------------------------------------------------------------------- |
+| 연주·월주 | 절입 **시각**(분 단위) 기준. 시간을 모르면 정오로 계산                  |
+| 음력      | 한국천문연구원 음력(`korean-lunar-calendar`), 윤달 지원                 |
+| 시각 보정 | 정확한 시각을 입력하면 서머타임을 빼고, 지역을 고르면 경도에 맞춰 보정  |
+| 자시      | 기본은 야자시·조자시 구분(자정에 날짜 변경), 정자시(밤 11시 변경) 선택  |
+| 대운수    | 절기까지의 실제 시간 ÷ 3일, 반올림, 최소 1                              |
+
+지역 보정은 평균 태양시 기준이며 균시차는 반영하지 않습니다. 용신·격국은 자리별 가중치를 쓰는 간이 판정입니다.
+
+## 시작하기
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local`에 필요한 값:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 변수                                                  | 필수   | 설명                                                                  |
+| ----------------------------------------------------- | ------ | --------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                                   | AI     | Claude API 키                                                         |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 권장   | 요청 제한과 AI 풀이 캐시                                              |
+| `NEXT_PUBLIC_SITE_URL`                                | 배포   | 공유 미리보기(OG) 이미지의 기준 주소                                  |
+| `NEXT_PUBLIC_BASE_URL`                                | 배포   | `sitemap.xml`, `robots.txt`의 기준 주소                               |
+| `NEXT_PUBLIC_CONTACT_EMAIL`                           | 선택   | 개인정보 처리 안내에 표시할 문의 메일                                 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Redis에 접속할 수 없어도 AI 기능은 동작합니다. 다만 캐시가 없어 비용이 늘고 요청 제한도 서버 인스턴스별로만 적용되므로, 서버 로그에 `[upstash] Redis 사용 불가`가 보이면 데이터베이스 상태를 확인하세요.
 
-## Learn More
+## AI 구조
 
-To learn more about Next.js, take a look at the following resources:
+- 모델과 공통 설정은 `lib/anthropic.ts`, 프롬프트는 `lib/ai-prompts.ts`에 있습니다.
+- 클라이언트는 생년월일시와 성별만 보내고, 사주는 서버가 다시 계산합니다. 이름은 전송하지 않습니다.
+- 캐시 키는 모델에 보내는 내용 전체의 해시라서 다른 사람의 풀이가 섞이지 않습니다.
+- 요청 제한은 IP별 분당 10회이며, 대화는 하루 30회가 추가로 적용됩니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 검사
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+npm run lint
+npx tsc --noEmit
+npm run format:check
+```

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { Pillar } from '@/lib/saju-calculator';
 import type { Ohaeng } from '@/lib/saju-data';
 import { OHAENG_TEXT } from '@/lib/constants';
+import { getGanSipsin, getJiSipsin } from '@/lib/sipsin';
 
 interface SajuGridProps {
   year: Pillar;
@@ -38,6 +39,9 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
           <span className="text-xs text-muted mb-2">{label}</span>
           {pillar ? (
             <>
+              <span className="text-[10px] text-muted mb-1">
+                {label === '일' ? '나' : getGanSipsin(day.gan, pillar.gan)}
+              </span>
               <span
                 className={`font-serif text-3xl font-bold leading-none mb-1 ${OHAENG_TEXT[pillar.ganElement]}`}
               >
@@ -48,6 +52,7 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
               >
                 {pillar.ji}
               </span>
+              <span className="text-[10px] text-muted mt-1">{getJiSipsin(day.gan, pillar.ji)}</span>
             </>
           ) : (
             <>

@@ -1,67 +1,124 @@
 'use client';
 
 import { useState } from 'react';
-import { SIJIN } from '@/lib/constants';
+import { SIJIN, INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
+import { BIRTH_PLACES, isBirthPlace, type BirthPlace } from '@/lib/birth-places';
+import type { ZiRule } from '@/lib/saju-calculator';
 
-export function clockHourToSijin(hour: number): number {
-  if (hour === 0 || hour === 23) return 0;
-  return hour % 2 === 0 ? hour - 1 : hour;
+export interface BirthTime {
+  hour: number | null;
+  minute?: number | null;
+  place?: BirthPlace | null;
+  ziRule?: ZiRule;
 }
 
 interface HourInputProps {
-  value: number | null;
-  onChange: (v: number | null) => void;
+  value: BirthTime;
+  onChange: (patch: Partial<BirthTime>) => void;
+}
+
+type Mode = 'unknown' | 'sijin' | 'exact';
+
+const MODES: { mode: Mode; label: string }[] = [
+  { mode: 'exact', label: '정확한 시각' },
+  { mode: 'sijin', label: '시간대만 알아요' },
+  { mode: 'unknown', label: '모름' },
+];
+
+/** 시계의 시(0~23)를 시진 선택지의 값으로 바꾼다. */
+export function clockHourToSijin(hour: number): number {
+  if (hour === 0 || hour === 23) return hour;
+  return hour % 2 === 0 ? hour - 1 : hour;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function getMode({ hour, minute }: BirthTime): Mode {
+  if (hour === null) return 'unknown';
+  return minute === null || minute === undefined ? 'sijin' : 'exact';
 }
 
 export default function HourInput({ value, onChange }: HourInputProps) {
-  const [showPicker, setShowPicker] = useState(false);
+  // 아직 시각을 고르지 않은 상태에서 어떤 입력 방식을 펼쳐 두었는지
+  const [pendingMode, setPendingMode] = useState<Mode | null>(null);
+  const mode = value.hour === null ? (pendingMode ?? 'unknown') : getMode(value);
+  // 출생지 보정으로 0시대도 전날 밤 11시대가 될 수 있어 자시 전체에서 묻는다.
+  const isNearMidnight = value.hour === 23 || (mode === 'exact' && value.hour === 0);
 
-  const selectedLabel =
-    value !== null ? (SIJIN.find((s) => s.value === value)?.label ?? '') : undefined;
+  function selectMode(next: Mode) {
+    setPendingMode(next);
+    if (next === mode) return;
+    // 정확한 시각에서 시간대로 바꿀 때는 해당하는 시진을 골라 둔다.
+    const keepHour = next === 'sijin' && value.hour !== null;
+    onChange({ hour: keepHour ? clockHourToSijin(value.hour!) : null, minute: null });
+  }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setShowPicker((prev) => !prev)}
-          className={`flex-1 text-left px-3 py-3 rounded-xl border border-border text-sm transition-colors bg-card ${
-            value === null ? 'text-muted' : 'text-primary'
-          }`}
-          aria-expanded={showPicker}
-          aria-haspopup="listbox"
-          aria-label="태어난 시"
-        >
-          {selectedLabel ?? '시 선택 (선택)'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            onChange(null);
-            setShowPicker(false);
-          }}
-          className={`text-xs px-2.5 py-1.5 rounded-lg transition-colors shrink-0 ${
-            value === null ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
-          }`}
-        >
-          모름
-        </button>
+      <div className="flex gap-1.5" role="group" aria-label="태어난 시 입력 방법">
+        {MODES.map(({ mode: m, label }) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => selectMode(m)}
+            aria-pressed={mode === m}
+            className={`flex-1 text-xs px-2 py-2.5 rounded-xl transition-colors ${
+              mode === m ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {showPicker && (
+      {mode === 'exact' && (
+        <>
+          <input
+            type="time"
+            aria-label="태어난 시각"
+            value={value.hour === null ? '' : `${pad(value.hour)}:${pad(value.minute ?? 0)}`}
+            onChange={(e) => {
+              const [h, m] = e.target.value.split(':').map(Number);
+              if (Number.isInteger(h) && Number.isInteger(m)) onChange({ hour: h, minute: m });
+            }}
+            className={INPUT_CLASS}
+            style={{ colorScheme: 'dark' }}
+          />
+          <label className={LABEL_CLASS} style={{ marginBottom: 0 }}>
+            태어난 지역
+            <select
+              value={value.place ?? ''}
+              onChange={(e) =>
+                onChange({ place: isBirthPlace(e.target.value) ? e.target.value : null })
+              }
+              className={`${INPUT_CLASS} mt-1.5`}
+            >
+              <option value="">모름 · 해외 (지역 보정 안 함)</option>
+              {Object.keys(BIRTH_PLACES).map((place) => (
+                <option key={place} value={place}>
+                  {place}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-muted leading-relaxed">
+            지역을 고르면 실제 해의 위치에 맞춰 시각을 보정해요. 서울은 약 32분 늦춰져요. 서머타임은
+            자동으로 반영돼요.
+          </p>
+        </>
+      )}
+
+      {mode === 'sijin' && (
         <div role="listbox" aria-label="시진 선택" className="grid grid-cols-2 gap-1.5">
           {SIJIN.map((s) => (
             <button
               key={s.value}
               type="button"
               role="option"
-              aria-selected={value === s.value}
-              onClick={() => {
-                onChange(s.value);
-                setShowPicker(false);
-              }}
-              className={`text-xs px-3 py-2.5 rounded-xl text-left transition-colors ${
-                value === s.value
+              aria-selected={value.hour === s.value}
+              onClick={() => onChange({ hour: s.value, minute: null })}
+              className={`text-xs px-2 py-2.5 rounded-xl text-left transition-colors ${
+                value.hour === s.value
                   ? 'bg-primary-gradient text-white'
                   : 'bg-card text-muted hover:bg-card-hover hover:text-primary'
               }`}
@@ -70,6 +127,19 @@ export default function HourInput({ value, onChange }: HourInputProps) {
             </button>
           ))}
         </div>
+      )}
+
+      {isNearMidnight && (
+        <label className="flex items-start gap-2 text-xs text-muted leading-relaxed">
+          <input
+            type="checkbox"
+            checked={value.ziRule === 'zi'}
+            onChange={(e) => onChange({ ziRule: e.target.checked ? 'zi' : 'midnight' })}
+            className="mt-0.5"
+          />
+          밤 11시부터 다음 날로 보기 (정자시 기준). 유파에 따라 다르며, 선택하지 않으면 자정에
+          날짜가 바뀌어요.
+        </label>
       )}
     </div>
   );

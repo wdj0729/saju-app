@@ -1,31 +1,24 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { makeMonthlyFortuneCacheKey, saveAiCache, loadAiCache } from '@/lib/ai-cache';
+import { makeAiCacheKey, saveAiCache, loadAiCache } from '@/lib/ai-cache';
 import {
   parseYearlySections,
   emptyYearlySections,
   YEARLY_SECTION_KEYS,
 } from '@/lib/yearly-sections';
 import type { YearlySectionKey } from '@/lib/yearly-sections';
-import type { Pillar } from '@/lib/saju-calculator';
-import type { Ohaeng } from '@/lib/saju-data';
+import type { SajuInput } from '@/lib/saju-calculator';
+import { makeBirthKey, type Gender } from '@/lib/birth';
 import { getFortuneYear } from '@/lib/constants';
+import { getKstDate } from '@/lib/kst';
 import { useStreamingRequest } from './useStreamingRequest';
 
 const REVERSED_MONTHLY_KEYS = [...YEARLY_SECTION_KEYS].reverse();
 
 export interface MonthlyFortuneInput {
-  ilgan: string;
-  ohaeng: Record<Ohaeng, number>;
-  pillars: {
-    year: Pillar;
-    month: Pillar;
-    day: Pillar;
-    hour: Pillar | null;
-  };
-  name?: string;
-  gender?: 'M' | 'F';
+  birth: SajuInput;
+  gender: Gender;
 }
 
 export interface UseMonthlyFortuneReturn {
@@ -37,34 +30,27 @@ export interface UseMonthlyFortuneReturn {
   aiError: string;
   hasCachedResult: boolean;
   requestAi: () => void;
+  abort: () => void;
 }
 
 export function useMonthlyFortune(input: MonthlyFortuneInput): UseMonthlyFortuneReturn {
   const fortuneYear = getFortuneYear();
-  const [selectedMonth, setSelectedMonthState] = useState<number>(new Date().getMonth() + 1);
-  const requestedMonthRef = useRef<number>(new Date().getMonth() + 1);
+  // 12월에는 다음 해 운세를 보여주므로 1월부터 시작한다.
+  const [initialMonth] = useState(() => {
+    const today = getKstDate();
+    return today.year === fortuneYear ? today.month : 1;
+  });
+  const [selectedMonth, setSelectedMonthState] = useState(initialMonth);
+  const requestedMonthRef = useRef(initialMonth);
   const [sections, setSections] = useState<Record<YearlySectionKey, string>>(emptyYearlySections());
   const [activeSection, setActiveSection] = useState<YearlySectionKey | null>(null);
   const [aiError, setAiError] = useState('');
   const [hasCachedResult, setHasCachedResult] = useState(false);
 
+  const birthKey = makeBirthKey(input.birth, input.gender);
   const makeCacheKey = useCallback(
-    (month: number) =>
-      makeMonthlyFortuneCacheKey(
-        `${input.pillars.day.gan}${input.pillars.day.ji}`,
-        input.pillars.hour ? `${input.pillars.hour.gan}${input.pillars.hour.ji}` : null,
-        fortuneYear,
-        month
-      ),
-    // Use primitive values, not object refs, to avoid invalidating on every parent render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      input.pillars.day.gan,
-      input.pillars.day.ji,
-      input.pillars.hour?.gan,
-      input.pillars.hour?.ji,
-      fortuneYear,
-    ]
+    (month: number) => makeAiCacheKey('monthly', birthKey, fortuneYear, month),
+    [birthKey, fortuneYear]
   );
 
   const loadCache = useCallback(
@@ -138,5 +124,6 @@ export function useMonthlyFortune(input: MonthlyFortuneInput): UseMonthlyFortune
     aiError,
     hasCachedResult,
     requestAi,
+    abort,
   };
 }

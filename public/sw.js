@@ -1,11 +1,16 @@
-const CACHE_NAME = 'saju-v1';
+const CACHE_NAME = 'saju-v2';
 
-const APP_SHELL = [
-  '/',
-  '/saju',
-  '/fortune',
-  '/compatibility',
-];
+// 오프라인일 때 보여줄 화면
+const APP_SHELL = ['/'];
+
+// 내용이 바뀌면 파일 이름도 바뀌거나 거의 바뀌지 않는 자산만 캐시한다.
+// 페이지 데이터(RSC)까지 캐시하면 배포 후에도 예전 화면이 계속 나온다.
+function isImmutableAsset(url) {
+  return (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/_next/static/') || /^\/icon-\d+\.png$/.test(url.pathname))
+  );
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,7 +44,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 정적 자산: 캐시 우선
+  // 정적 자산: 캐시 우선, 나머지는 브라우저 기본 동작
+  if (!isImmutableAsset(new URL(request.url))) return;
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

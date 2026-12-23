@@ -43,14 +43,8 @@ function mockOkFetch(chunks: string[]) {
 }
 
 const INPUT: MonthlyFortuneInput = {
-  ilgan: '갑',
-  ohaeng: { 목: 2, 화: 1, 토: 1, 금: 2, 수: 2 },
-  pillars: {
-    year: { gan: '갑', ji: '자', ganElement: '목', jiElement: '수' },
-    month: { gan: '을', ji: '축', ganElement: '목', jiElement: '토' },
-    day: { gan: '병', ji: '인', ganElement: '화', jiElement: '목' },
-    hour: null,
-  },
+  birth: { year: 1990, month: 5, day: 15, hour: null, isLunar: false },
+  gender: 'M',
 };
 
 describe('useMonthlyFortune', () => {

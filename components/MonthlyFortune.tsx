@@ -27,6 +27,7 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
     aiError,
     hasCachedResult,
     requestAi,
+    abort,
   } = useMonthlyFortune(props);
 
   const hasAiContent = YEARLY_SECTION_KEYS.some((k) => sections[k]);
@@ -54,7 +55,7 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
       </div>
 
       {/* AI 분석 에러 */}
-      {aiError && !hasAiContent && (
+      {aiError && (
         <div>
           <p className="text-sm text-hwa mb-2">{aiError}</p>
           <button onClick={requestAi} className="text-xs text-muted underline">
@@ -64,7 +65,7 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
       )}
 
       {/* AI 분석 시작 버튼 */}
-      {!hasAiContent && !isStreaming && (
+      {!hasAiContent && !isStreaming && !aiError && (
         <button
           onClick={requestAi}
           className="w-full py-3 rounded-xl bg-primary-gradient text-white text-sm font-medium"
@@ -98,6 +99,14 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
               </div>
             );
           })}
+          {isStreaming && (
+            <button
+              onClick={abort}
+              className="mt-1 w-full py-2 rounded-xl bg-card-hover text-sm text-muted hover:text-primary transition-colors"
+            >
+              ✕ 분석 중단
+            </button>
+          )}
           {!isStreaming && hasCachedResult && (
             <button onClick={requestAi} className="mt-1 text-xs text-muted underline text-center">
               다시 요청

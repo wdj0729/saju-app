@@ -1,10 +1,8 @@
-export interface SajuSharePayload {
-  year: number;
-  month: number;
-  day: number;
-  hour: number | null;
-  isLunar: boolean;
-  gender: 'M' | 'F';
+import type { SajuInput } from './saju-calculator';
+import { isGender, parseBirth, type Gender } from './birth';
+
+export interface SajuSharePayload extends SajuInput {
+  gender: Gender;
   name?: string;
 }
 
@@ -25,30 +23,18 @@ export function decodeSajuShare(encoded: string): SajuSharePayload | null {
       bytes[i] = binary.charCodeAt(i);
     }
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return isSajuSharePayload(parsed) ? parsed : null;
+    return parseSajuSharePayload(parsed);
   } catch {
     return null;
   }
 }
 
-function isSajuSharePayload(v: unknown): v is SajuSharePayload {
-  if (typeof v !== 'object' || v === null) return false;
-  const r = v as Record<string, unknown>;
-  const currentYear = new Date().getFullYear();
-  return (
-    typeof r.year === 'number' &&
-    r.year >= 1900 &&
-    r.year <= currentYear &&
-    typeof r.month === 'number' &&
-    r.month >= 1 &&
-    r.month <= 12 &&
-    typeof r.day === 'number' &&
-    r.day >= 1 &&
-    r.day <= 31 &&
-    (r.hour === null || (typeof r.hour === 'number' && r.hour >= 0 && r.hour <= 23)) &&
-    typeof r.isLunar === 'boolean' &&
-    (r.gender === 'M' || r.gender === 'F') &&
-    (r.name === undefined ||
-      (typeof r.name === 'string' && r.name.length <= 50 && !/[<>]/.test(r.name)))
-  );
+function parseSajuSharePayload(v: unknown): SajuSharePayload | null {
+  const birth = parseBirth(v);
+  if (!birth) return null;
+  const { gender, name } = v as Record<string, unknown>;
+  if (!isGender(gender)) return null;
+  if (name === undefined) return { ...birth, gender };
+  if (typeof name !== 'string' || name.length > 50 || /[<>]/.test(name)) return null;
+  return { ...birth, gender, name };
 }

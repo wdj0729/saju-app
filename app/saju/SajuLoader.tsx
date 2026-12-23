@@ -6,46 +6,24 @@ import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession } from '@/lib/session';
 import { loadProfiles } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
+import { emptyBirthForm, profileToBirthForm } from '@/lib/birth-form';
 import BackButton from '@/components/BackButton';
 import PersonInputFields from '@/components/PersonInputFields';
 
 export default function SajuLoader() {
   const router = useRouter();
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [name, setName] = useState('');
-  const [isLunar, setIsLunar] = useState(false);
-  const [year, setYear] = useState(() => new Date().getFullYear() - 30);
-  const [month, setMonth] = useState(1);
-  const [day, setDay] = useState(1);
-  const [hourValue, setHourValue] = useState<number | null>(null);
-  const [gender, setGender] = useState<'M' | 'F'>('M');
+  const [form, setForm] = useState(emptyBirthForm);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setProfiles(loadProfiles());
   }, []);
 
-  function loadFromProfile(profile: Profile) {
-    setName(profile.name);
-    setYear(profile.year);
-    setMonth(profile.month);
-    setDay(profile.day);
-    setHourValue(profile.hour);
-    setIsLunar(profile.isLunar);
-    setGender(profile.gender);
-  }
-
-  const maxDay = isLunar ? 30 : new Date(year, month, 0).getDate();
-  const clampedDay = Math.min(day, maxDay);
-
   function handleSubmit() {
     setError('');
     try {
-      const result = calculateSaju({ year, month, day: clampedDay, hour: hourValue, isLunar });
-      saveSession({
-        input: { name, year, month, day: clampedDay, hour: hourValue, isLunar, gender },
-        result,
-      });
+      saveSession({ input: form, result: calculateSaju(form) });
       router.push('/saju/result');
     } catch {
       setError('입력한 날짜를 확인해주세요.');
@@ -77,14 +55,14 @@ export default function SajuLoader() {
                       {profile.year}.{String(profile.month).padStart(2, '0')}.
                       {String(profile.day).padStart(2, '0')}
                       {' · '}
-                      {profile.isLunar ? '음력' : '양력'}
+                      {profile.isLunar ? (profile.isLeapMonth ? '음력 윤달' : '음력') : '양력'}
                       {' · '}
                       {profile.ilgan}
                     </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => loadFromProfile(profile)}
+                    onClick={() => setForm(profileToBirthForm(profile))}
                     className="text-xs text-primary hover:opacity-70 transition-opacity ml-3 flex-shrink-0"
                     aria-label={`${profile.name || '이름 없음'} 선택`}
                   >
@@ -98,21 +76,8 @@ export default function SajuLoader() {
         )}
 
         <PersonInputFields
-          name={name}
-          onNameChange={setName}
-          gender={gender}
-          onGenderChange={setGender}
-          isLunar={isLunar}
-          onIsLunarChange={setIsLunar}
-          year={year}
-          month={month}
-          day={clampedDay}
-          maxDay={maxDay}
-          onYearChange={setYear}
-          onMonthChange={setMonth}
-          onDayChange={setDay}
-          hourValue={hourValue}
-          onHourChange={setHourValue}
+          value={form}
+          onChange={setForm}
           showOptionalHints
           namePlaceholder="이름을 입력하세요"
         />

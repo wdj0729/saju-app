@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -16,6 +16,8 @@ import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession } from '@/lib/session';
 import { getFortuneYear } from '@/lib/constants';
 import { setPrefillA } from '@/lib/compatibility-prefill';
+import { getKstDate } from '@/lib/kst';
+import { getPeriodFortune } from '@/lib/period-fortune';
 import ProfileEditForm from '@/components/ProfileEditForm';
 
 const fortuneYear = getFortuneYear();
@@ -47,6 +49,18 @@ export default function Home() {
   useEffect(() => {
     setProfiles(loadProfiles());
   }, []);
+
+  // 첫 번째 프로필(보통 본인)의 오늘 운세를 홈에서 바로 보여준다.
+  const todayFortune = useMemo(() => {
+    if (profiles.length === 0) return null;
+    const [profile] = profiles;
+    try {
+      const saju = calculateSaju(profileToSessionInput(profile));
+      return { profile, summary: getPeriodFortune(saju, '오늘', getKstDate()).summary };
+    } catch {
+      return null;
+    }
+  }, [profiles]);
 
   function handleProfileNav(profile: Profile, dest: 'saju' | 'fortune' | 'yearly' | 'compat') {
     if (dest === 'compat') {
@@ -104,6 +118,18 @@ export default function Home() {
         <h1 className="text-2xl font-bold text-primary">사주팔자</h1>
         <p className="text-sm text-muted mt-1">나의 운명을 살펴보세요</p>
       </div>
+
+      {todayFortune && (
+        <button
+          onClick={() => handleProfileNav(todayFortune.profile, 'fortune')}
+          className="w-full text-left bg-card rounded-2xl p-4 mb-4 hover:bg-card-hover transition-colors"
+        >
+          <p className="text-xs text-muted mb-1.5">
+            💫 {todayFortune.profile.name ? `${todayFortune.profile.name}님의 ` : ''}오늘
+          </p>
+          <p className="text-sm text-primary leading-relaxed">{todayFortune.summary}</p>
+        </button>
+      )}
 
       {profiles.length > 0 && (
         <div className="w-full bg-card rounded-2xl px-4 py-3 mb-4">

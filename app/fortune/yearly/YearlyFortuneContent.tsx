@@ -11,6 +11,9 @@ import BackButton from '@/components/BackButton';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
 import { getFortuneYear, getFortuneGanjee } from '@/lib/constants';
+import { makeAiCacheKey } from '@/lib/ai-cache';
+import { makeBirthKey } from '@/lib/birth';
+import { toSajuInput } from '@/lib/birth-form';
 
 function YearlyFortuneSkeleton() {
   return (
@@ -32,38 +35,20 @@ function YearlyFortuneSkeleton() {
 
 export default function YearlyFortuneContent() {
   const session = useSessionOrRedirect(loadSession, null);
-  const { sections, activeSection, isStreaming, aiError, request, abort } = useYearlySections();
-  const pillars = useMemo(
-    () =>
-      session && session !== 'not-found'
-        ? {
-            year: session.result.year,
-            month: session.result.month,
-            day: session.result.day,
-            hour: session.result.hour ?? null,
-          }
-        : null,
-    [session]
-  );
   const fortuneYear = getFortuneYear();
   const fortuneGanjee = getFortuneGanjee(fortuneYear);
+  const birth = useMemo(
+    () => (session && session !== 'not-found' ? toSajuInput(session.input) : null),
+    [session]
+  );
+  const gender = session && session !== 'not-found' ? session.input.gender : 'M';
+  const { sections, activeSection, isStreaming, aiError, request, abort } = useYearlySections(
+    birth ? makeAiCacheKey('yearly', makeBirthKey(birth, gender), fortuneYear) : undefined
+  );
 
   const handleRequest = useCallback(() => {
-    if (!session || session === 'not-found') return;
-    const { input, result } = session;
-    request('/api/yearly-fortune', {
-      ilgan: result.ilgan,
-      ohaeng: result.ohaeng,
-      pillars: {
-        year: result.year,
-        month: result.month,
-        day: result.day,
-        hour: result.hour ?? null,
-      },
-      name: input.name || undefined,
-      gender: input.gender,
-    });
-  }, [request, session]);
+    if (birth) request('/api/yearly-fortune', { birth, gender });
+  }, [request, birth, gender]);
 
   const docTitle =
     session && session !== 'not-found'
@@ -103,13 +88,7 @@ export default function YearlyFortuneContent() {
         />
 
         <div className="border-t border-border pt-4">
-          <MonthlyFortune
-            ilgan={result.ilgan}
-            ohaeng={result.ohaeng}
-            pillars={pillars!}
-            name={input.name || undefined}
-            gender={input.gender}
-          />
+          <MonthlyFortune birth={birth!} gender={gender} />
         </div>
       </div>
     </div>

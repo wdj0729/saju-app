@@ -1,7 +1,8 @@
-import { GAN, JI, JEOLGI_JI } from './saju-data';
+import { GAN, JI } from './saju-data';
 import type { Ohaeng } from './saju-data';
 import type { Pillar, SajuInput } from './saju-calculator';
-import { getJieQiName, toSolarDate, indexToPillar } from './saju-calculator';
+import { resolveBirth, indexToPillar } from './saju-calculator';
+import { getNextTerm, getPreviousTerm } from './solar-terms';
 
 export interface DaewoonPillar {
   gan: string;
@@ -23,17 +24,6 @@ const YIN_GAN = new Set(['乙', '丁', '己', '辛', '癸']);
 function isForward(yearGan: string, gender: 'M' | 'F'): boolean {
   const isYangYear = !YIN_GAN.has(yearGan);
   return (isYangYear && gender === 'M') || (!isYangYear && gender === 'F');
-}
-
-function findJeolgiDays(y: number, m: number, d: number, direction: 1 | -1): number {
-  const baseMs = Date.UTC(y, m - 1, d);
-  for (let i = 1; i <= 35; i++) {
-    const ms = baseMs + direction * i * 86400000;
-    const date = new Date(ms);
-    const name = getJieQiName(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
-    if (Object.prototype.hasOwnProperty.call(JEOLGI_JI, name)) return i;
-  }
-  throw new Error(`절기 탐색 실패: ${y}-${m}-${d} direction=${direction}`);
 }
 
 function pillarToIndex(gan: string, ji: string): number {
@@ -68,10 +58,11 @@ export function calculateDaewoon(
   yearPillar: Pillar,
   monthPillar: Pillar
 ): DaewoonResult {
-  const { year, month, day } = toSolarDate(input.year, input.month, input.day, input.isLunar);
+  const { instantMs } = resolveBirth(input);
 
   const forward = isForward(yearPillar.gan, gender);
-  const days = findJeolgiDays(year, month, day, forward ? 1 : -1);
+  const term = forward ? getNextTerm(instantMs) : getPreviousTerm(instantMs);
+  const days = Math.abs(term.utcMs - instantMs) / 86400000;
   const daewoonSu = Math.max(1, Math.round(days / 3));
 
   const monthIndex = pillarToIndex(monthPillar.gan, monthPillar.ji);

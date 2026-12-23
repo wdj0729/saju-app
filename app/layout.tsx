@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import BottomNav from '@/components/BottomNav';
+import PrivacyAnalytics from '@/components/PrivacyAnalytics';
+import SiteFooter from '@/components/SiteFooter';
 import PageTransition from '@/components/PageTransition';
 
 const geistSans = Geist({
@@ -51,6 +52,9 @@ export const metadata: Metadata = {
   },
 };
 
+// 신년운세 연도처럼 날짜에 따라 바뀌는 문구가 빌드 시점에 고정되지 않도록 한 시간마다 다시 만든다.
+export const revalidate = 3600;
+
 export const viewport: Viewport = {
   themeColor: '#1e1e2e',
 };
@@ -62,9 +66,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ServiceWorkerRegistrar />
         <div className="max-w-md mx-auto min-h-screen flex flex-col pb-20">
           <PageTransition>{children}</PageTransition>
+          <SiteFooter />
         </div>
         <BottomNav />
-        <Analytics />
+        <PrivacyAnalytics />
       </body>
     </html>
   );

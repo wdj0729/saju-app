@@ -14,6 +14,6 @@ export {
   parseYearlySections,
 } from '@/lib/yearly-sections';
 
-export function useYearlySections() {
-  return useSections(YEARLY_SECTION_KEYS, parseYearlySections, emptyYearlySections);
+export function useYearlySections(cacheKey?: string) {
+  return useSections(YEARLY_SECTION_KEYS, parseYearlySections, emptyYearlySections, cacheKey);
 }

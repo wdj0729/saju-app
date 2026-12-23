@@ -22,12 +22,10 @@ jest.mock('@anthropic-ai/sdk', () => {
 import {
   getRedisAiCache,
   setRedisAiCache,
-  makeSajuAnalysisCacheKey,
-  makeAiAnalysisCacheKey,
-  makeYearlyFortuneCacheKey,
+  makePromptCacheKey,
   streamAnthropicResponseWithRedisCache,
 } from '../redis-ai-cache';
-import type { PillarData } from '../stream-anthropic';
+import { resetRedisCooldown } from '../upstash';
 
 function textDelta(text: string) {
   return { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } };
@@ -47,14 +45,9 @@ function fakeAnthropicStream(events: unknown[]) {
   };
 }
 
-const PILLARS = {
-  year: { gan: '甲', ji: '子' } as PillarData,
-  month: { gan: '乙', ji: '丑' } as PillarData,
-  day: { gan: '丙', ji: '寅' } as PillarData,
-  hour: null,
-};
-
 beforeEach(() => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  resetRedisCooldown();
   mockGet.mockReset();
   mockSet.mockReset();
 });
@@ -89,35 +82,22 @@ describe('setRedisAiCache', () => {
   });
 });
 
-describe('makeSajuAnalysisCacheKey', () => {
-  it('시 없는 경우 x 포함', () => {
-    const key = makeSajuAnalysisCacheKey(PILLARS, 'M', 1990, 2026);
-    expect(key).toBe('server-ai:saju:v1:甲子.乙丑.丙寅.x-M-1990-2026');
+describe('makePromptCacheKey', () => {
+  const params = (content: string) => ({
+    model: 'claude-sonnet-5-6',
+    max_tokens: 100,
+    messages: [{ role: 'user' as const, content }],
   });
 
-  it('시 있는 경우 포함', () => {
-    const pillarsWithHour = { ...PILLARS, hour: { gan: '丁', ji: '卯' } as PillarData };
-    const key = makeSajuAnalysisCacheKey(pillarsWithHour, 'F', 1990, 2026);
-    expect(key).toBe('server-ai:saju:v1:甲子.乙丑.丙寅.丁卯-F-1990-2026');
+  it('프롬프트가 같으면 같은 키, 한 글자라도 다르면 다른 키', () => {
+    expect(makePromptCacheKey('saju', params('가'))).toBe(makePromptCacheKey('saju', params('가')));
+    expect(makePromptCacheKey('saju', params('가'))).not.toBe(
+      makePromptCacheKey('saju', params('나'))
+    );
   });
 
-  it('gender 없으면 x', () => {
-    const key = makeSajuAnalysisCacheKey(PILLARS, undefined, 1990, 2026);
-    expect(key).toContain('-x-');
-  });
-});
-
-describe('makeAiAnalysisCacheKey', () => {
-  it('날짜 포함 키 생성', () => {
-    const key = makeAiAnalysisCacheKey(PILLARS, 2026, 6, 20);
-    expect(key).toBe('server-ai:fortune:v1:甲子.乙丑.丙寅.x:2026-6-20');
-  });
-});
-
-describe('makeYearlyFortuneCacheKey', () => {
-  it('fortuneYear 포함 키 생성', () => {
-    const key = makeYearlyFortuneCacheKey(PILLARS, 'M', 2026);
-    expect(key).toBe('server-ai:yearly:v1:甲子.乙丑.丙寅.x-M-2026');
+  it('키에 프롬프트 내용이 드러나지 않는다', () => {
+    expect(makePromptCacheKey('saju', params('甲子'))).toMatch(/^server-ai:v2:saju:[0-9a-f]{64}$/);
   });
 });
 
