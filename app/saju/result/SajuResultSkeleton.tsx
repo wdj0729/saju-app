@@ -5,6 +5,7 @@ export function SajuResultSkeleton() {
     <div className="flex flex-col flex-1">
       <SkeletonHeader titleWidth="w-24" />
       <div className="flex flex-col gap-6 px-4 py-6 flex-1">
+        <SkeletonBox className="h-48 w-full rounded-2xl" />
         <div className="grid grid-cols-4 gap-2">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex flex-col gap-2">

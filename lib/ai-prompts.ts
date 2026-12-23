@@ -3,7 +3,7 @@ import { AI_BASE_PARAMS } from './anthropic';
 import type { Person } from './birth';
 import { getBranchRelation, getStemRelation } from './branch-relations';
 import { FOLLOW_UP_MARKER } from './chat';
-import { calcCompatibility } from './compatibility';
+import { calcCompatibility, type CompatRelation } from './compatibility';
 import { getFocusYear, getFortuneGanjee } from './constants';
 import { calcMadeAge, calculateDaewoon } from './daewoon';
 import type { YMD } from './kst';
@@ -238,8 +238,26 @@ export function buildMonthlyPrompt(
   ]);
 }
 
-export function buildCompatibilityPrompt(a: Person, b: Person): MessageStreamParams {
-  const { score, grade, factors } = calcCompatibility(a.saju, b.saju);
+const COMPAT_PROMPT: Record<CompatRelation, { context: string[]; topics: string[] }> = {
+  // 연인 문구를 바꾸면 이미 캐시된 궁합 풀이를 모두 다시 만들게 된다.
+  lover: { context: [], topics: ['연애·감정', '결혼·생활', '직업·사회'] },
+  friend: {
+    context: ['두 사람은 친구 사이입니다. 연애나 결혼 이야기는 하지 마세요.'],
+    topics: ['성격·대화', '함께하는 시간', '갈등·화해'],
+  },
+  coworker: {
+    context: ['두 사람은 함께 일하는 동료입니다. 연애나 결혼 이야기는 하지 마세요.'],
+    topics: ['일하는 방식', '역할 나누기', '갈등·소통'],
+  },
+};
+
+export function buildCompatibilityPrompt(
+  a: Person,
+  b: Person,
+  relation: CompatRelation = 'lover'
+): MessageStreamParams {
+  const { score, grade, factors } = calcCompatibility(a.saju, b.saju, relation);
+  const { context, topics } = COMPAT_PROMPT[relation];
   return toParams([
     ROLE,
     GROUNDING,
@@ -253,10 +271,11 @@ export function buildCompatibilityPrompt(a: Person, b: Person): MessageStreamPar
     `궁합 점수: ${score}점 (${grade})`,
     ...factors!.map((f) => `- ${f.label}: ${f.detail}`),
     '',
+    ...context,
     '두 사람의 궁합을 풀이해주세요. 글을 읽는 사람은 당신, 다른 한 사람은 상대방이라고 부르고 호칭에 따옴표나 괄호를 붙이지 마세요.',
     PLAIN_TONE,
     SAFETY,
-    '연애·감정, 결혼·생활, 직업·사회 순서로 항목마다 2~3문장씩 쓰세요. 항목 이름은 "연애·감정:"처럼 줄 맨 앞에 쓰고 항목 사이는 빈 줄로 나누세요. 별표(**)나 헤더(#) 같은 마크다운 기호는 쓰지 마세요.',
+    `${topics.join(', ')} 순서로 항목마다 2~3문장씩 쓰세요. 항목 이름은 "${topics[0]}:"처럼 줄 맨 앞에 쓰고 항목 사이는 빈 줄로 나누세요. 별표(**)나 헤더(#) 같은 마크다운 기호는 쓰지 마세요.`,
   ]);
 }
 

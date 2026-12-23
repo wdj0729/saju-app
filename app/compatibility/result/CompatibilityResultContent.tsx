@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { loadCompatSession } from '@/lib/compatibility';
+import { COMPAT_RELATIONS, loadCompatSession } from '@/lib/compatibility';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import ShareButton from '@/components/ShareButton';
@@ -47,19 +47,21 @@ export default function CompatibilityResultContent() {
   const session = useSessionOrRedirect(loadCompatSession, null);
   const cacheKey = useMemo(() => {
     if (!session || session === 'not-found') return undefined;
-    const { personA, personB } = session;
+    const { personA, personB, relation = 'lover' } = session;
     if (!personA.input || !personB.input) return undefined;
     return makeAiCacheKey(
       'compat',
       makeBirthKey(personA.input, personA.gender),
-      makeBirthKey(personB.input, personB.gender)
+      makeBirthKey(personB.input, personB.gender),
+      // 연인은 관계를 고르기 전과 같은 키를 써서 저장된 풀이를 계속 보여준다.
+      ...(relation === 'lover' ? [] : [relation])
     );
   }, [session]);
   const { aiText, isStreaming, aiError, request, abort } = useAiText(cacheKey);
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
-    const { personA, personB } = session;
+    const { personA, personB, relation = 'lover' } = session;
     if (!personA.input || !personB.input) {
       // 업데이트 전에 저장된 결과에는 생년월일시가 없어 다시 입력받아야 한다.
       router.push('/compatibility');
@@ -68,12 +70,15 @@ export default function CompatibilityResultContent() {
     request('/api/compatibility-analysis', {
       personA: { birth: personA.input, gender: personA.gender },
       personB: { birth: personB.input, gender: personB.gender },
+      relation,
     });
   }, [request, router, session]);
 
+  const meta =
+    COMPAT_RELATIONS[(session && session !== 'not-found' && session.relation) || 'lover'];
   const docTitle =
     session && session !== 'not-found'
-      ? `${session.personA.name || '나'} ♡ ${session.personB.name || '상대'} 궁합 결과 — 사주팔자`
+      ? `${session.personA.name || '나'} ${meta.symbol} ${session.personB.name || '상대'} 궁합 결과 — 사주팔자`
       : undefined;
   useDocumentTitle(docTitle);
 
@@ -103,9 +108,8 @@ export default function CompatibilityResultContent() {
 
       <div className="flex flex-col gap-4 px-4 py-6 flex-1">
         <div className="bg-card rounded-2xl p-5 flex flex-col items-center gap-2">
-          <p className="text-sm text-muted">
-            {nameA} ♡ {nameB}
-          </p>
+          <p className="text-xs text-muted">{meta.title}</p>
+          <p className="text-sm text-muted">{`${nameA} ${meta.symbol} ${nameB}`}</p>
           <p
             className="text-6xl font-bold"
             style={{
@@ -172,6 +176,7 @@ export default function CompatibilityResultContent() {
         <ShareButton
           cardProps={{
             type: 'compatibility',
+            emoji: meta.emoji,
             nameA,
             nameB,
             ilganA: personA.result.ilgan,

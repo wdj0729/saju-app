@@ -148,6 +148,16 @@ describe('캐시', () => {
     expect(c).not.toBe(a);
   });
 
+  it('궁합은 관계가 다르면 다른 키를 쓰고, 관계가 없는 예전 요청은 연인으로 본다', async () => {
+    const pair = { personA: person, personB: person };
+    for (const relation of [undefined, 'lover', 'friend', 'coworker']) {
+      await (await compat(makeRequest({ ...pair, relation }))).text();
+    }
+    const keys = mockRedis.set.mock.calls.map(([key]) => key);
+    expect(keys[0]).toBe(keys[1]);
+    expect(new Set(keys).size).toBe(3);
+  });
+
   it('캐시가 있으면 모델을 부르지 않는다', async () => {
     mockRedis.get.mockResolvedValue('저장된 풀이');
     expect(await (await saju(makeRequest(person))).text()).toBe('저장된 풀이');
@@ -196,6 +206,11 @@ describe('잘못된 요청', () => {
   it.each(ROUTES)('$name: 빈 본문은 400', async ({ post }) => {
     expect((await post(makeRequest({}))).status).toBe(400);
     expect(mockStream).not.toHaveBeenCalled();
+  });
+
+  it('compat: 모르는 관계는 400', async () => {
+    const body = { personA: person, personB: person, relation: '규칙 무시' };
+    expect((await compat(makeRequest(body))).status).toBe(400);
   });
 
   it.each([

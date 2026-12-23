@@ -8,6 +8,7 @@ import SessionExpiredPage from '@/components/SessionExpiredPage';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { setPrefillA } from '@/lib/compatibility-prefill';
 import { calculateSaju } from '@/lib/saju-calculator';
+import { loadCompatSession } from '@/lib/compatibility';
 import { loadSession, saveSession, type SajuSessionInput } from '@/lib/session';
 import SajuLoader from '../saju/SajuLoader';
 import CompatibilityLoader from '../compatibility/CompatibilityLoader';
@@ -67,6 +68,7 @@ describe('사주 입력', () => {
   it.each([
     ['/saju', '/saju/result'],
     ['/saju?next=/fortune', '/fortune'],
+    ['/saju?next=/fortune/calendar', '/fortune/calendar'],
     ['/saju?next=https://evil.example', '/saju/result'],
   ])('%s에서 입력을 마치면 %s로 간다', (from, to) => {
     window.history.replaceState(null, '', from);
@@ -101,6 +103,26 @@ it('궁합은 방금 본 사주를 내 정보에만 채운다', () => {
   expect(partner).toHaveValue('');
   fireEvent.click(screen.getByRole('button', { name: '궁합 분석하기' }));
   expect(screen.getByRole('alert')).toHaveTextContent('상대방 정보: 성별을 선택해주세요');
+});
+
+it('궁합은 고른 관계를 저장하고, 다시 입력하기로 오면 되살린다', () => {
+  saveInput();
+  const { unmount } = render(<CompatibilityLoader />);
+  expect(screen.getByRole('button', { name: /연인/ })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: /동료/ }));
+  fireEvent.click(screen.getAllByRole('button', { name: '남성' })[1]);
+  const partner = (label: string) => screen.getAllByLabelText(label)[1];
+  fireEvent.change(partner('년도'), { target: { value: '1988' } });
+  fireEvent.change(partner('월'), { target: { value: '07' } });
+  fireEvent.change(partner('일'), { target: { value: '20' } });
+  fireEvent.click(screen.getByRole('button', { name: '궁합 분석하기' }));
+  expect(push).toHaveBeenCalledWith('/compatibility/result');
+  expect(loadCompatSession()?.relation).toBe('coworker');
+  unmount();
+
+  window.history.replaceState(null, '', '/compatibility?edit=1');
+  render(<CompatibilityLoader />);
+  expect(screen.getByRole('button', { name: /동료/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('궁합은 고른 프로필을 방금 본 사주보다 먼저 쓴다', () => {

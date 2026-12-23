@@ -29,8 +29,9 @@ function FortuneSkeleton() {
           <SkeletonBox className="h-10 w-full rounded-xl" />
         </div>
       </div>
-      <div className="px-4 pb-3">
-        <SkeletonBox className="h-11 w-full rounded-2xl" />
+      <div className="flex gap-3 px-4 pb-3">
+        <SkeletonBox className="flex-1 h-11 rounded-2xl" />
+        <SkeletonBox className="flex-1 h-11 rounded-2xl" />
       </div>
       <div className="flex gap-3 px-4 pb-8">
         <SkeletonBox className="flex-1 h-12 rounded-2xl" />

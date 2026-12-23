@@ -1,9 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession, type SajuSessionInput } from '@/lib/session';
+import { calcCompatibility, saveCompatSession, type CompatRelation } from '@/lib/compatibility';
+import CompatibilityResultContent from '../compatibility/result/CompatibilityResultContent';
+import FortuneCalendarContent from '../fortune/calendar/FortuneCalendarContent';
 import FortuneContent from '../fortune/FortuneContent';
 import SajuResultContent from '../saju/result/SajuResultContent';
 
@@ -35,6 +38,15 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('사주 결과', () => {
+  it('맨 위에 세 줄 요약을 보여준다', () => {
+    open();
+    render(<SajuResultContent />);
+    const card = screen.getByRole('region', { name: '세 줄 요약' });
+    expect(within(card).getByText(/큰 나무/)).toBeInTheDocument();
+    expect(within(card).getByText(/31~40세는 경쟁·독립의 10년/)).toBeInTheDocument();
+    expect(within(card).getByText(/나무의 기운/)).toBeInTheDocument();
+  });
+
   it('오행 분포와 도움이 되는 기운을 한 카드에서 보여주고, 생활 조언은 펼쳐야 보인다', () => {
     open();
     render(<SajuResultContent />);
@@ -77,5 +89,82 @@ describe('운세', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /2027 신년운세/ }));
     expect(push).toHaveBeenCalledWith('/fortune/yearly');
+  });
+
+  it('30일 운세 캘린더로 갈 수 있다', () => {
+    open();
+    render(<FortuneContent />);
+    fireEvent.click(screen.getByRole('button', { name: /30일 캘린더/ }));
+    expect(push).toHaveBeenCalledWith('/fortune/calendar');
+  });
+});
+
+describe('30일 운세 캘린더', () => {
+  it('오늘을 먼저 보여주고, 날짜를 누르면 그날의 할 일로 바뀐다', () => {
+    open();
+    render(<FortuneCalendarContent />);
+    expect(screen.getAllByRole('button', { name: /월 \d+일 .요일/ })).toHaveLength(30);
+    const detail = screen.getByRole('region', { name: '고른 날의 운세' });
+    expect(detail).toHaveTextContent('12월 23일 수요일');
+    expect(detail).toHaveTextContent('65점');
+    expect(detail).toHaveTextContent('약속 시간 지키기');
+
+    const newYear = screen.getByRole('button', { name: /^1월 1일 금요일/ });
+    fireEvent.click(newYear);
+    expect(newYear).toHaveAttribute('aria-pressed', 'true');
+    expect(detail).toHaveTextContent('1월 1일 금요일');
+    expect(detail).not.toHaveTextContent('12월 23일');
+  });
+});
+
+describe('궁합 결과', () => {
+  const openCompat = (relation?: CompatRelation) => {
+    const [a, b] = [input, { ...input, name: '김철수', gender: 'M' as const, year: 1988 }].map(
+      (person) => ({
+        name: person.name,
+        gender: person.gender,
+        input: person,
+        result: calculateSaju(person),
+      })
+    );
+    saveCompatSession({
+      personA: a,
+      personB: b,
+      relation,
+      compatibility: calcCompatibility(a.result, b.result, relation),
+    });
+    render(<CompatibilityResultContent />);
+  };
+  const requestAi = () => {
+    const fetchMock = jest.fn().mockReturnValue(new Promise(() => {}));
+    globalThis.fetch = fetchMock;
+    fireEvent.click(screen.getByRole('button', { name: 'AI 궁합 분석 요청하기' }));
+    return JSON.parse(fetchMock.mock.calls[0][1].body);
+  };
+
+  it('친구 궁합은 하트 없이 보여주고 관계를 AI에 보낸다', () => {
+    openCompat('friend');
+    expect(screen.getByText('친구 궁합')).toBeInTheDocument();
+    expect(screen.queryByText(/♡/)).not.toBeInTheDocument();
+    expect(requestAi().relation).toBe('friend');
+  });
+
+  it('관계가 없는 예전 결과는 연인으로 본다', () => {
+    openCompat();
+    expect(screen.getByText(/홍길동 ♡ 김철수/)).toBeInTheDocument();
+    expect(requestAi().relation).toBe('lover');
+  });
+
+  it('저장된 AI 풀이는 연인이면 그대로 쓰고, 친구에게는 보여주지 않는다', () => {
+    const key = 'saju-ai-cache:v3:compat:1990-3-10-9-S-F:1988-3-10-9-S-M';
+    localStorage.setItem(
+      key,
+      JSON.stringify({ v: 3, savedAt: Date.now(), sections: { ai: '연인 풀이' } })
+    );
+    openCompat('friend');
+    expect(screen.queryByText('연인 풀이')).not.toBeInTheDocument();
+    cleanup();
+    openCompat('lover');
+    expect(screen.getByText('연인 풀이')).toBeInTheDocument();
   });
 });
