@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
 import { getMaxDay, normalizeBirthForm, type BirthDraft } from '@/lib/birth-form';
 import { hasLeapMonth } from '@/lib/korean-lunar';
+import { getPlaceHint } from '@/lib/place-hint';
 import DateInput from './DateInput';
 import HourInput from './HourInput';
 
@@ -34,6 +35,7 @@ export default function PersonInputFields({
 }: PersonInputFieldsProps) {
   const update = (patch: Partial<BirthDraft>) =>
     onChange(normalizeBirthForm({ ...value, ...patch }));
+  const placeHint = useMemo(() => getPlaceHint(value), [value]);
   const optionClass = (selected: boolean) =>
     `flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors disabled:opacity-40 ${
       selected ? 'bg-primary-gradient text-white' : 'bg-card text-muted'
@@ -105,7 +107,7 @@ export default function PersonInputFields({
       </div>
       <div>
         <label className={LABEL_CLASS}>태어난 시{showOptionalHints ? ' (선택)' : ''}</label>
-        <HourInput value={value} onChange={update} />
+        <HourInput value={value} onChange={update} placeHint={placeHint} />
       </div>
     </>
   );

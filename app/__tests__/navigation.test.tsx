@@ -56,6 +56,17 @@ describe('사주 입력', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('지역에 따라 시주가 바뀌는 시각이면 알려주고, 지역을 고르면 사라진다', () => {
+    render(<SajuLoader />);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '정확한 시각' }));
+    fireEvent.change(screen.getByLabelText('태어난 시각'), { target: { value: '11:11' } });
+    expect(screen.getByText(/시주가 달라져요/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('태어난 지역'), { target: { value: '서울' } });
+    expect(screen.queryByText(/시주가 달라져요/)).not.toBeInTheDocument();
+  });
+
   it('정확한 시각을 고르고 비워두면 모름으로 계산하지 않는다', () => {
     render(<SajuLoader />);
     fillForm();
