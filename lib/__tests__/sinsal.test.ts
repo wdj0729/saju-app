@@ -21,6 +21,7 @@ function makeSaju(overrides: {
     hour: overrides.hourJi ? pillar('甲', overrides.hourJi) : null,
     ilgan: overrides.dayGan,
     ohaeng: ZERO_OHAENG,
+    solar: { year: 1990, month: 6, day: 15 },
   };
 }
 

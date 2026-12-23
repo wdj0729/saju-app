@@ -1,4 +1,4 @@
-import type { Ohaeng } from './saju-data';
+import { OHAENG_ORDER, type Ohaeng } from './saju-data';
 
 export interface OhaengAdviceTip {
   label: string;
@@ -45,11 +45,9 @@ export const OHAENG_ADVICE: Record<Ohaeng, OhaengAdviceEntry> = {
   },
 };
 
-const ORDER: readonly Ohaeng[] = ['목', '화', '토', '금', '수'];
-
 export function getMostLackingOhaeng(ohaeng: Record<Ohaeng, number>): Ohaeng | null {
-  const min = Math.min(...ORDER.map((k) => ohaeng[k]));
-  const max = Math.max(...ORDER.map((k) => ohaeng[k]));
+  const min = Math.min(...OHAENG_ORDER.map((k) => ohaeng[k]));
+  const max = Math.max(...OHAENG_ORDER.map((k) => ohaeng[k]));
   if (min === max) return null;
-  return ORDER.find((k) => ohaeng[k] === min) || null;
+  return OHAENG_ORDER.find((k) => ohaeng[k] === min) || null;
 }

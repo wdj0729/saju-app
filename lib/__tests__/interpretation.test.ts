@@ -54,6 +54,7 @@ describe('사주 구조', () => {
       hour: wood,
       ilgan: '甲',
       ohaeng: { 목: 12, 화: 2, 토: 2, 금: 0, 수: 0 },
+      solar: { year: 1974, month: 2, day: 10 },
     });
     expect(result.strength).toBe('신강');
     expect(['목', '수']).not.toContain(result.yongsin);

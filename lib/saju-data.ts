@@ -1,4 +1,5 @@
 export type Ohaeng = '목' | '화' | '토' | '금' | '수';
+export const OHAENG_ORDER: readonly Ohaeng[] = ['목', '화', '토', '금', '수'];
 
 export const GAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'] as const;
 export const JI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'] as const;

@@ -21,15 +21,15 @@ import { SajuResultSkeleton } from './SajuResultSkeleton';
 export default function SajuResultContent() {
   const session = useStoredSession(loadSession);
 
-  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
+  // 음력 생일도 양력으로 환산해 나이를 계산한다.
   const currentAge = useMemo(() => {
     if (!session || session === 'not-found') return 0;
-    const { year, month, day } = session.result.solar ?? session.input;
+    const { year, month, day } = session.result.solar;
     return calcMadeAge(year, month, day);
   }, [session]);
 
   const daewoon = useMemo(() => {
-    if (!session || session === 'not-found' || !session.input.gender) return null;
+    if (!session || session === 'not-found') return null;
     return calculateDaewoon(
       session.input,
       session.input.gender,
@@ -43,9 +43,7 @@ export default function SajuResultContent() {
     () => (session && session !== 'not-found' ? analyzeStructure(session.result) : null),
     [session]
   );
-  const solarBirth = session && session !== 'not-found' ? session.result.solar : undefined;
-  const birthYear =
-    solarBirth?.year ?? (session && session !== 'not-found' ? session.input.year : 0);
+  const birthYear = session && session !== 'not-found' ? session.result.solar.year : 0;
 
   const summary = useMemo(
     () =>

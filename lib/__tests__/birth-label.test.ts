@@ -46,10 +46,3 @@ it('음력 생일은 양력 날짜를 함께 보여준다', () => {
   );
   expect(format({ month: 5, day: 1, isLunar: true, isLeapMonth: true })).toContain('음력 윤달');
 });
-
-it('양력 날짜가 없는 예전 결과도 보여준다', () => {
-  expect(formatBirth({ ...input, month: 2, day: 14, isLunar: true }, undefined)).toBe(
-    '1990.02.14 음력 · 사시(09~11시) · 여'
-  );
-  expect(formatBirth(input, undefined)).toContain('만 36세');
-});

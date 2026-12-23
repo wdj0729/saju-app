@@ -28,7 +28,7 @@ export interface SajuResult {
   ilgan: string;
   ohaeng: Record<Ohaeng, number>;
   /** 양력으로 환산한 생일 */
-  solar?: YMD;
+  solar: YMD;
   /** 서머타임·출생지 보정 후의 시각. 보정이 없었으면 undefined */
   adjustedTime?: string;
   /** 태어난 시를 모르는데 절기가 바뀌는 날에 태어나 월주가 달라질 수 있는 경우 */
