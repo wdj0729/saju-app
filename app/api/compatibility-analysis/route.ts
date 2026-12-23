@@ -21,4 +21,5 @@ export const POST = createCachedAiRoute({
   ttlSeconds: 60 * 60 * 24 * 30,
   parse: parseCompatibilityRequest,
   build: ({ a, b, relation }) => buildCompatibilityPrompt(a, b, relation),
+  usageName: ({ relation }) => `compat:${relation}`,
 });

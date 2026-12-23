@@ -2,6 +2,7 @@ const mockStream = jest.fn();
 const mockRedis = {
   get: jest.fn(),
   set: jest.fn(),
+  hincrby: jest.fn(),
 };
 const mockLimit = jest.fn();
 
@@ -10,6 +11,7 @@ jest.mock('@upstash/redis', () => ({
     fromEnv: () => ({
       get: (...a: unknown[]) => mockRedis.get(...a),
       set: (...a: unknown[]) => mockRedis.set(...a),
+      hincrby: (...a: unknown[]) => mockRedis.hincrby(...a),
     }),
   },
 }));
@@ -199,6 +201,76 @@ describe('하루 한도', () => {
     mockRedis.get.mockResolvedValue('저장된 풀이');
     expect((await saju(makeRequest(person))).status).toBe(200);
     expect(mockLimit).toHaveBeenCalledTimes(1); // 분당 제한만
+  });
+});
+
+describe('기능별 이용 횟수', () => {
+  const counted = () => mockRedis.hincrby.mock.calls;
+
+  beforeEach(() => {
+    process.env.VERCEL_ENV = 'production';
+    // 한국 시간으로는 2027년 1월 1일
+    jest.useFakeTimers({ now: new Date('2026-12-31T15:30:00Z'), doNotFake: ['nextTick'] });
+  });
+  afterEach(() => {
+    delete process.env.VERCEL_ENV;
+    jest.useRealTimers();
+  });
+
+  it.each([
+    ['saju', saju, person],
+    ['daily', daily, person],
+    ['yearly', yearly, person],
+    ['monthly', monthly, { ...person, month: 3 }],
+    ['compat:lover', compat, { personA: person, personB: person }],
+    ['compat:friend', compat, { personA: person, personB: person, relation: 'friend' }],
+    ['chat:typed', chat, { ...person, messages: [{ role: 'user', content: '안녕' }] }],
+  ])('%s를 한국 시간 기준 달에 한 번 더한다', async (name, post, body) => {
+    await (await post(makeRequest(body))).text();
+    expect(counted()).toEqual([['usage:2027-01', name, 1]]);
+  });
+
+  it('추천한 다음 질문을 누른 경우를 따로 센다', async () => {
+    const ask = async (content: string) => {
+      const answer = '봄이 좋아요.\n\n[다음 질문]\n어떤 일이 맞아요?';
+      const messages = [
+        { role: 'user', content: '이직해도 돼요?' },
+        { role: 'assistant', content: answer },
+        { role: 'user', content },
+      ];
+      await (await chat(makeRequest({ ...person, messages }))).text();
+    };
+    await ask('어떤 일이 맞아요?');
+    await ask('직접 쓴 질문');
+    expect(counted().map(([, name]) => name)).toEqual(['chat:followup', 'chat:typed']);
+  });
+
+  it('캐시된 풀이도 이용한 것으로 센다', async () => {
+    mockRedis.get.mockResolvedValue('저장된 풀이');
+    await saju(makeRequest(person));
+    expect(counted()).toHaveLength(1);
+  });
+
+  it('실패하거나 거절한 요청, 운영이 아닌 환경은 세지 않는다', async () => {
+    await saju(makeRequest({}));
+    mockLimit.mockResolvedValue({ success: false });
+    await saju(makeRequest(person));
+    await chat(makeRequest(ROUTES[5].body));
+    mockLimit.mockResolvedValue({ success: true });
+    mockStream.mockImplementation(() => {
+      throw new Error('모델 오류');
+    });
+    await saju(makeRequest(person));
+    await chat(makeRequest(ROUTES[5].body));
+    mockAnswer('풀이');
+    process.env.VERCEL_ENV = 'preview';
+    await saju(makeRequest(person));
+    expect(counted()).toEqual([]);
+  });
+
+  it('횟수를 저장하지 못해도 풀이는 돌려준다', async () => {
+    mockRedis.hincrby.mockRejectedValue(new TypeError('fetch failed'));
+    expect(await (await saju(makeRequest(person))).text()).toBe('풀이');
   });
 });
 
