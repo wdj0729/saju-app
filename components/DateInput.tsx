@@ -193,7 +193,7 @@ export default function DateInput({
         <span className="text-muted text-sm shrink-0">일</span>
       </div>
       {notice && (
-        <p role="status" className="text-xs" style={{ color: '#facc15' }}>
+        <p role="status" className="text-xs text-to">
           {notice}
         </p>
       )}

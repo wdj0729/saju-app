@@ -40,7 +40,6 @@ function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps
   );
 
   const isCurrentSelected = selectedIdx === currentIdx;
-  const isPastSelected = currentIdx !== -1 && selectedIdx < currentIdx;
 
   return (
     <div className="bg-card rounded-2xl p-4">
@@ -76,12 +75,7 @@ function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps
                 }}
               >
                 {isCurrent && (
-                  <div
-                    className="text-xs text-center mb-1 leading-none"
-                    style={{ color: '#a0a0ff' }}
-                  >
-                    현재
-                  </div>
+                  <div className="text-xs text-center text-accent mb-1 leading-none">현재</div>
                 )}
                 <div className={`text-lg font-bold leading-none ${OHAENG_TEXT[pillar.ganElement]}`}>
                   {pillar.gan}
@@ -117,9 +111,7 @@ function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps
         style={{
           background: isCurrentSelected
             ? 'linear-gradient(135deg, rgba(102,126,234,0.1), rgba(118,75,162,0.1))'
-            : isPastSelected
-              ? 'rgba(255,255,255,0.03)'
-              : 'rgba(255,255,255,0.04)',
+            : 'var(--color-card-hover)',
           border: `1px solid ${isCurrentSelected ? 'rgba(102,126,234,0.3)' : 'var(--color-border)'}`,
         }}
       >

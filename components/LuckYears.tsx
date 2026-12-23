@@ -39,10 +39,10 @@ function LuckCell({
       className={`rounded-xl border py-2 text-center transition-colors ${
         isSelected
           ? 'bg-[#667eea]/25 border-[#667eea]/70'
-          : `bg-card-hover ${nowLabel ? 'border-[#a0a0ff]/60' : 'border-transparent'}`
+          : `bg-card-hover ${nowLabel ? 'border-accent/60' : 'border-transparent'}`
       }`}
     >
-      <span className={`block text-xs ${nowLabel ? 'text-[#a0a0ff]' : 'text-muted'}`}>{title}</span>
+      <span className={`block text-xs ${nowLabel ? 'text-accent' : 'text-muted'}`}>{title}</span>
       <span className="block text-base font-bold leading-tight mt-0.5">
         <span className={OHAENG_TEXT[pillar.ganElement]}>{pillar.gan}</span>
         <span className={OHAENG_TEXT[pillar.jiElement]}>{pillar.ji}</span>
