@@ -53,6 +53,7 @@ export default function Home() {
   const [expandedProfileId, setExpandedProfileId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState('');
+  const importTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [query, setQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -139,7 +140,9 @@ export default function Home() {
     } catch (err: unknown) {
       setImportMsg(err instanceof Error ? err.message : '가져오기 실패');
     }
-    setTimeout(() => setImportMsg(''), 5000);
+    // 먼저 건 타이머가 새 안내를 일찍 지우지 않게 한다.
+    clearTimeout(importTimerRef.current);
+    importTimerRef.current = setTimeout(() => setImportMsg(''), 5000);
   }, []);
 
   // 목록이 길면 화면 아래의 안내는 보이지 않으므로 가져오기 버튼 가까이에 둔다.

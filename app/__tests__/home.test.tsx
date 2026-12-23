@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import Home from '../page';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -83,6 +83,19 @@ describe('홈 프로필 가져오기', () => {
     expect(
       screen.getByRole('status').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it('이어서 다시 가져와도 새 안내를 5초 동안 보여준다', async () => {
+    jest.useFakeTimers();
+    render(<Home />);
+    importFile([profile]);
+    await act(() => jest.advanceTimersByTimeAsync(4000));
+    importFile([profile]);
+    await act(() => jest.advanceTimersByTimeAsync(4000));
+    expect(screen.getByRole('status')).toHaveTextContent('1명은 이미 있어 그대로 뒀어요');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    jest.useRealTimers();
   });
 
   it('이름이 글자가 아닌 프로필은 걸러서 화면이 깨지지 않는다', async () => {
