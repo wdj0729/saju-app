@@ -11,8 +11,6 @@ import AiContent from '@/components/AiContent';
 import { useAiText } from '@/hooks/useAiText';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
-import { OHAENG_ORDER, OHAENG_BAR } from '@/lib/constants';
-import { OHAENG_NAME } from '@/lib/ganji-label';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
 
@@ -25,16 +23,6 @@ function CompatibilityResultSkeleton() {
           <SkeletonBox className="h-4 w-28" />
           <SkeletonBox className="h-16 w-24" />
           <SkeletonBox className="h-4 w-20" />
-        </div>
-        <div className="bg-card rounded-2xl p-4 flex flex-col gap-3">
-          <SkeletonBox className="h-3 w-20" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-2">
-              <SkeletonBox className="flex-1 h-3" />
-              <SkeletonBox className="h-3 w-4 shrink-0" />
-              <SkeletonBox className="flex-1 h-3" />
-            </div>
-          ))}
         </div>
         <div className="bg-card rounded-2xl p-4 flex flex-col gap-2">
           <SkeletonBox className="h-3 w-20" />
@@ -83,14 +71,6 @@ export default function CompatibilityResultContent() {
     });
   }, [request, router, session]);
 
-  const { maxA, maxB } = useMemo(() => {
-    if (!session || session === 'not-found') return { maxA: 1, maxB: 1 };
-    return {
-      maxA: Math.max(...Object.values(session.compatibility.ohaengA), 1),
-      maxB: Math.max(...Object.values(session.compatibility.ohaengB), 1),
-    };
-  }, [session]);
-
   const docTitle =
     session && session !== 'not-found'
       ? `${session.personA.name || '나'} ♡ ${session.personB.name || '상대'} 궁합 결과 — 사주팔자`
@@ -109,7 +89,7 @@ export default function CompatibilityResultContent() {
   if (!session) return <CompatibilityResultSkeleton />;
 
   const { personA, personB, compatibility } = session;
-  const { score, grade, gradeLabel, summary, ohaengA, ohaengB, factors } = compatibility;
+  const { score, grade, gradeLabel, summary, factors } = compatibility;
 
   const nameA = personA.name || '나';
   const nameB = personB.name || '상대';
@@ -139,37 +119,6 @@ export default function CompatibilityResultContent() {
           <p className="text-sm font-semibold text-primary">
             {grade} · {gradeLabel}
           </p>
-        </div>
-
-        <div className="bg-card rounded-2xl p-4">
-          <p className="text-xs text-muted mb-3">오행 비교</p>
-          <div className="flex justify-between text-xs text-muted mb-2 px-6">
-            <span>{nameA}</span>
-            <span>{nameB}</span>
-          </div>
-          {OHAENG_ORDER.map((key) => (
-            <div key={key} className="flex items-center gap-2 mb-2">
-              <div className="flex-1 flex justify-end">
-                <div className="w-full bg-border rounded-full h-3 overflow-hidden flex flex-row-reverse">
-                  <div
-                    className={`h-full rounded-full ${OHAENG_BAR[key]}`}
-                    style={{ width: `${(ohaengA[key] / maxA) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <span className="text-xs text-muted w-7 text-center shrink-0">
-                {OHAENG_NAME[key]}
-              </span>
-              <div className="flex-1">
-                <div className="w-full bg-border rounded-full h-3 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full opacity-70 ${OHAENG_BAR[key]}`}
-                    style={{ width: `${(ohaengB[key] / maxB) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
         </div>
 
         <div className="bg-card rounded-2xl p-4">

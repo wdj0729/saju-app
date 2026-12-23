@@ -54,7 +54,7 @@ function persist(profiles: Profile[]): void {
 }
 
 function isSameProfile(p: Profile, input: SajuSessionInput): boolean {
-  return p.name === input.name && makeBirthKey(p) === makeBirthKey(input);
+  return p.name === input.name && makeBirthKey(p, p.gender) === makeBirthKey(input, input.gender);
 }
 
 export function isProfileSaved(input: SajuSessionInput): boolean {

@@ -28,6 +28,17 @@ function importFile(profiles: unknown[]) {
 
 beforeEach(() => localStorage.clear());
 
+it('프로필 내보내기·가져오기는 편집할 때만 보인다', () => {
+  localStorage.setItem('saju-profiles', JSON.stringify([profile]));
+  render(<Home />);
+  expect(screen.queryByRole('button', { name: '내보내기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '가져오기' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: '편집' }));
+  expect(screen.getByRole('button', { name: '내보내기' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '가져오기' })).toBeInTheDocument();
+});
+
 describe('홈 프로필 가져오기', () => {
   it('저장된 프로필이 없어도 가져올 수 있고, 결과를 알려준다', async () => {
     render(<Home />);

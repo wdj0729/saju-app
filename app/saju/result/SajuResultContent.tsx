@@ -1,18 +1,14 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loadSession } from '@/lib/session';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
 import { toSajuInput } from '@/lib/birth-form';
 import { analyzeStructure } from '@/lib/saju-structure';
-import { GAN_OHAENG, JI_OHAENG } from '@/lib/saju-data';
-import { OHAENG_TEXT, getFortuneYear } from '@/lib/constants';
-import { formatGanji } from '@/lib/ganji-label';
-import { getYearPillar } from '@/lib/saju-calculator';
-import type { Ohaeng } from '@/lib/saju-data';
-import { getSeunInterpretation } from '@/lib/seun-text';
+import { GAN_OHAENG } from '@/lib/saju-data';
+import { getFortuneYear } from '@/lib/constants';
 import { saveProfile, isProfileSaved } from '@/lib/profiles';
 import { encodeSajuShare } from '@/lib/saju-share';
 import { calculateDaewoon, calcMadeAge } from '@/lib/daewoon';
@@ -21,10 +17,8 @@ import { useAiSections } from '@/hooks/useAiSections';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import SajuGrid from '@/components/SajuGrid';
 import IljuCard from '@/components/IljuCard';
-import OhaengChart from '@/components/OhaengChart';
-import OhaengAdvice from '@/components/OhaengAdvice';
+import BalanceCard from '@/components/BalanceCard';
 import SinsalCard from '@/components/SinsalCard';
-import SajuStructureCard from '@/components/SajuStructureCard';
 import SajuChat from '@/components/SajuChat';
 import DaewoonChart from '@/components/DaewoonChart';
 import AiSections from '@/components/AiSections';
@@ -32,43 +26,6 @@ import ShareButton from '@/components/ShareButton';
 import BackButton from '@/components/BackButton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
 import { SajuResultSkeleton } from './SajuResultSkeleton';
-
-const SeunSection = memo(function SeunSection({
-  ilganElement,
-  year,
-}: {
-  ilganElement: Ohaeng;
-  year: number;
-}) {
-  const seun = getYearPillar(year, 6, 1);
-  const relation = getSeunInterpretation(ilganElement, GAN_OHAENG[seun.gan]);
-
-  return (
-    <div className="bg-card rounded-2xl p-4">
-      <p className="text-xs text-muted mb-3">
-        📅 {year}년의 흐름 · {formatGanji(seun.gan, seun.ji, '년')}
-      </p>
-      <div className="flex items-center gap-4">
-        <div className="text-center">
-          <div
-            className={`font-serif text-3xl font-bold leading-none ${OHAENG_TEXT[GAN_OHAENG[seun.gan]]}`}
-          >
-            {seun.gan}
-          </div>
-          <div
-            className={`font-serif text-3xl font-bold leading-none mt-1 ${OHAENG_TEXT[JI_OHAENG[seun.ji]]}`}
-          >
-            {seun.ji}
-          </div>
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-primary mb-0.5">{relation.label}</p>
-          <p className="text-sm text-muted leading-relaxed">{relation.desc}</p>
-        </div>
-      </div>
-    </div>
-  );
-});
 
 export default function SajuResultContent() {
   const router = useRouter();
@@ -89,15 +46,23 @@ export default function SajuResultContent() {
 
   const [fortuneYear] = useState(() => getFortuneYear());
 
+  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
+  const currentAge = useMemo(() => {
+    if (!session || session === 'not-found') return 0;
+    const { year, month, day } = session.result.solar ?? session.input;
+    return calcMadeAge(year, month, day);
+  }, [session]);
+
   const daewoon = useMemo(() => {
     if (!session || session === 'not-found' || !session.input.gender) return null;
     return calculateDaewoon(
       session.input,
       session.input.gender,
       session.result.year,
-      session.result.month
+      session.result.month,
+      currentAge
     );
-  }, [session]);
+  }, [session, currentAge]);
 
   const structure = useMemo(
     () => (session && session !== 'not-found' ? analyzeStructure(session.result) : null),
@@ -108,15 +73,9 @@ export default function SajuResultContent() {
     [session]
   );
 
-  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
   const solarBirth = session && session !== 'not-found' ? session.result.solar : undefined;
   const birthYear =
     solarBirth?.year ?? (session && session !== 'not-found' ? session.input.year : 0);
-  const currentAge = useMemo(() => {
-    if (!session || session === 'not-found') return 0;
-    const { year, month, day } = session.result.solar ?? session.input;
-    return calcMadeAge(year, month, day);
-  }, [session]);
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
@@ -220,18 +179,9 @@ export default function SajuResultContent() {
 
         {sajuInput && <SajuChat birth={sajuInput} gender={input.gender} />}
 
-        <div className="bg-card rounded-2xl p-4">
-          <p className="text-xs text-muted mb-4">오행 분포</p>
-          <OhaengChart ohaeng={result.ohaeng} />
-        </div>
-
-        {structure && <SajuStructureCard structure={structure} />}
-
-        {structure && <OhaengAdvice target={structure.yongsin} />}
+        {structure && <BalanceCard ohaeng={result.ohaeng} structure={structure} />}
 
         <SinsalCard saju={result} />
-
-        <SeunSection ilganElement={GAN_OHAENG[result.ilgan]} year={fortuneYear} />
 
         {daewoon && (
           <DaewoonChart
@@ -249,7 +199,7 @@ export default function SajuResultContent() {
             onClick={() => router.push('/fortune/yearly')}
             className="flex-1 py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
           >
-            ✨ 신년운세
+            ✨ {fortuneYear} 신년운세
           </button>
           <button
             onClick={() => router.push('/fortune')}

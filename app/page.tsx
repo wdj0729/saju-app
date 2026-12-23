@@ -139,18 +139,22 @@ export default function Home() {
           <div className="flex justify-between items-center mb-1">
             <span className="text-xs text-muted">저장된 프로필</span>
             <div className="flex items-center -mr-2">
-              <button
-                onClick={exportProfiles}
-                className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
-              >
-                내보내기
-              </button>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
-              >
-                가져오기
-              </button>
+              {isEditing && (
+                <>
+                  <button
+                    onClick={exportProfiles}
+                    className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
+                  >
+                    내보내기
+                  </button>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
+                  >
+                    가져오기
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => {
                   setIsEditing(!isEditing);

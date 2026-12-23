@@ -59,6 +59,13 @@ describe('saveProfile', () => {
     expect(loadProfiles()).toHaveLength(2);
   });
 
+  it('이름과 생년월일시가 같아도 성별이 다르면 별도 저장됨', () => {
+    saveProfile(INPUT, '甲');
+    expect(isProfileSaved({ ...INPUT, gender: 'F' })).toBe(false);
+    saveProfile({ ...INPUT, gender: 'F' }, '甲');
+    expect(loadProfiles().map((p) => p.gender)).toEqual(['M', 'F']);
+  });
+
   it('저장된 profile에 id와 createdAt이 있음', () => {
     saveProfile(INPUT, '甲');
     const p = loadProfiles()[0];

@@ -114,6 +114,16 @@ describe('calculateDaewoon', () => {
     expect(result.daewoonSu).toBeGreaterThanOrEqual(1);
   });
 
+  it('나이가 여든을 넘으면 그 나이가 속한 대운까지 계산한다', () => {
+    const input = { year: 1945, month: 3, day: 10, hour: 9, isLunar: false };
+    const saju = calculateSaju(input);
+    const at = (age: number) => calculateDaewoon(input, 'M', saju.year, saju.month, age).pillars;
+    // 대운수 1: 8번째 대운은 71~80세, 9번째는 81~90세
+    expect(at(80)).toHaveLength(8);
+    expect(at(81).at(-1)).toMatchObject({ startAge: 81, endAge: 90 });
+    expect(at(96).at(-1)).toMatchObject({ startAge: 91, endAge: 100 });
+  });
+
   it('역행 시 순행과 다른 기둥을 반환', () => {
     const forward = calculateDaewoon(input1984M, 'M', saju1984.year, saju1984.month);
     const backward = calculateDaewoon(input1984M, 'F', saju1984.year, saju1984.month);

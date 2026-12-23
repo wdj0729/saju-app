@@ -6,7 +6,7 @@ import { calcCompatibility } from './compatibility';
 import { getFocusYear, getFortuneGanjee } from './constants';
 import { calcMadeAge, calculateDaewoon } from './daewoon';
 import type { YMD } from './kst';
-import { getPeriodFortune, type FortunePeriodKey } from './period-fortune';
+import { getPeriodPillar } from './period-fortune';
 import { getMonthPillar, getYearPillar, type Pillar, type SajuResult } from './saju-calculator';
 import { analyzeStructure } from './saju-structure';
 import { getSinsals } from './sinsal';
@@ -53,7 +53,7 @@ function describePerson({ saju, gender, birth }: Person, today: YMD): string[] {
     solar.day,
     new Date(today.year, today.month - 1, today.day)
   );
-  const daewoon = calculateDaewoon(birth, gender, saju.year, saju.month).pillars.find(
+  const daewoon = calculateDaewoon(birth, gender, saju.year, saju.month, age).pillars.find(
     (p) => p.startAge <= age && age <= p.endAge
   );
   return [
@@ -80,18 +80,20 @@ function describePeriodPillar(label: string, pillar: Pillar, saju: SajuResult): 
 }
 
 function describeNow(saju: SajuResult, today: YMD): string[] {
-  const labels: Record<FortunePeriodKey, string> = {
-    오늘: `오늘(${today.year}년 ${today.month}월 ${today.day}일)의 일진`,
-    이달: '이번 달의 월주',
-    올해: '올해의 연주',
-  };
-  const lines = (Object.keys(labels) as FortunePeriodKey[]).map((period) =>
-    describePeriodPillar(labels[period], getPeriodFortune(saju, period, today).pillar, saju)
-  );
+  const currentYearPillar = getYearPillar(today.year, today.month, today.day);
+  const lines = [
+    describePeriodPillar(
+      `오늘(${today.year}년 ${today.month}월 ${today.day}일)의 일진`,
+      getPeriodPillar('오늘', today),
+      saju
+    ),
+    describePeriodPillar('이번 달의 월주', getPeriodPillar('이달', today), saju),
+    describePeriodPillar('올해의 연주', currentYearPillar, saju),
+  ];
   // 연주는 입춘에 바뀌므로 1월~입춘 전의 ‘올해의 연주’는 지난해 간지다.
   // 화면에는 달력의 올해 간지를 보여주므로 그것도 함께 알려준다.
   const yearPillar = getYearPillar(today.year, 6, 1);
-  if (getYearPillar(today.year, today.month, today.day).gan !== yearPillar.gan) {
+  if (currentYearPillar.gan !== yearPillar.gan) {
     lines.push(describePeriodPillar(`입춘부터 시작되는 ${today.year}년의 연주`, yearPillar, saju));
   }
   return lines;

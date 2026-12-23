@@ -19,15 +19,15 @@ import SessionExpiredPage from '@/components/SessionExpiredPage';
 import { getFocusYear } from '@/lib/constants';
 import { OHAENG_NAME, formatGanji, formatIlgan } from '@/lib/ganji-label';
 
-const PERIODS: FortunePeriodKey[] = ['오늘', '이달', '올해'];
-const PILLAR_UNIT: Record<FortunePeriodKey, string> = { 오늘: '일', 이달: '월', 올해: '년' };
+const PERIODS: FortunePeriodKey[] = ['오늘', '이달'];
+const PILLAR_UNIT: Record<FortunePeriodKey, string> = { 오늘: '일', 이달: '월' };
 
 function FortuneSkeleton() {
   return (
     <div className="flex flex-col flex-1">
       <SkeletonHeader titleWidth="w-28" />
       <div className="flex border-b border-border">
-        {[0, 1, 2].map((i) => (
+        {[0, 1].map((i) => (
           <div key={i} className="flex-1 py-3 flex justify-center">
             <SkeletonBox className="h-4 w-8" />
           </div>
@@ -44,6 +44,9 @@ function FortuneSkeleton() {
           <SkeletonBox className="h-3 w-24" />
           <SkeletonBox className="h-10 w-full rounded-xl" />
         </div>
+      </div>
+      <div className="px-4 pb-3">
+        <SkeletonBox className="h-11 w-full rounded-2xl" />
       </div>
       <div className="flex gap-3 px-4 pb-8">
         <SkeletonBox className="flex-1 h-12 rounded-2xl" />
@@ -71,11 +74,6 @@ export default function FortuneContent() {
   }, [session, today]);
 
   const { aiText, isStreaming, aiError, request, abort } = useAiText(fortuneDayCacheKey);
-  // 한 해 운세는 12월이면 다음 해를 보여준다.
-  const focusYear = getFocusYear(today);
-  const periodLabel = (period: FortunePeriodKey) =>
-    period === '올해' && focusYear !== today.year ? '내년' : period;
-  const activeLabel = periodLabel(activeTab);
   const todayDateStr = `${today.year}년 ${today.month}월 ${today.day}일`;
 
   const handleAiRequest = useCallback(() => {
@@ -88,7 +86,7 @@ export default function FortuneContent() {
 
   const docTitle =
     session && session !== 'not-found'
-      ? `${session.input.name ? `${session.input.name}의 ` : ''}${activeLabel} 운세 — 사주팔자`
+      ? `${session.input.name ? `${session.input.name}의 ` : ''}${activeTab} 운세 — 사주팔자`
       : undefined;
   useDocumentTitle(docTitle);
 
@@ -96,11 +94,7 @@ export default function FortuneContent() {
   if (!session) return <FortuneSkeleton />;
 
   const { ilgan } = session.result;
-  const currentPeriod = getPeriodFortune(
-    session.result,
-    activeTab,
-    activeTab === '올해' ? { year: focusYear, month: 6, day: 1 } : today
-  );
+  const currentPeriod = getPeriodFortune(session.result, activeTab, today);
   const { pillar } = currentPeriod;
   const pillarText = `${formatGanji(pillar.gan, pillar.ji, PILLAR_UNIT[activeTab])} · ${OHAENG_NAME[pillar.ganElement]}`;
 
@@ -131,7 +125,7 @@ export default function FortuneContent() {
               activeTab === period ? 'text-primary' : 'text-muted'
             }`}
           >
-            {periodLabel(period)}
+            {period}
             {activeTab === period && (
               <span
                 className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-gradient"
@@ -152,7 +146,7 @@ export default function FortuneContent() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs text-muted">
-                💫 {activeLabel}의 운세 · {formatIlgan(ilgan)}
+                💫 {activeTab}의 운세 · {formatIlgan(ilgan)}
               </p>
               <p className="text-xs text-muted">{pillarText}</p>
             </div>
@@ -191,6 +185,14 @@ export default function FortuneContent() {
         </div>
       </div>
 
+      <div className="px-4 pb-3">
+        <button
+          onClick={() => router.push('/fortune/yearly')}
+          className="w-full py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
+        >
+          ✨ {getFocusYear(today)} 신년운세
+        </button>
+      </div>
       <div className="flex gap-3 px-4 pb-8">
         <button
           onClick={() => router.push('/compatibility')}
@@ -203,12 +205,12 @@ export default function FortuneContent() {
             type: 'fortune',
             name: session.input.name,
             ilgan,
-            period: activeLabel,
+            period: activeTab,
             summary: currentPeriod.summary,
             date: todayDateStr,
           }}
           filename="fortune.png"
-          shareTitle={`${activeLabel} 운세`}
+          shareTitle={`${activeTab} 운세`}
         />
       </div>
     </div>

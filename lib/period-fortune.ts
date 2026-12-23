@@ -4,7 +4,7 @@ import type { YMD } from './kst';
 import { getBranchRelation, type BranchRelation } from './branch-relations';
 import { getGanSipsin, type Sipsin } from './sipsin';
 
-export type FortunePeriodKey = '오늘' | '이달' | '올해';
+export type FortunePeriodKey = '오늘' | '이달';
 
 export interface PeriodFortune {
   pillar: Pillar;
@@ -27,7 +27,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '내 페이스가 살아나는 날이에요. 남의 속도에 맞추기보다 스스로 정한 순서대로 움직여 보세요.',
       이달: '독립심이 강해지는 달이에요. 혼자서도 해낼 수 있다는 자신감이 일을 앞으로 밀어줘요.',
-      올해: '홀로서기의 기운이 강한 해예요. 내 이름을 걸고 하는 일에 힘이 실려요.',
     },
     flow: '주도권을 쥐면 술술 풀리고, 끌려가면 답답해져요. 작은 것이라도 직접 결정해 보세요.',
     money: '친구나 동료와 함께 쓰는 돈이 늘기 쉬워요. 나눌 몫과 지킬 몫을 미리 정해두세요.',
@@ -38,7 +37,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '승부욕이 올라오는 날이에요. 경쟁심을 좋은 자극으로만 쓰면 기대 이상의 힘이 나와요.',
       이달: '경쟁과 자극이 많은 달이에요. 비교보다 내 기록을 넘는 데 집중하면 얻는 게 많아요.',
-      올해: '경쟁 속에서 단단해지는 해예요. 사람과 돈이 함께 움직이니 약속은 분명히 해두세요.',
     },
     flow: '속도는 빠른데 변수가 많아요. 중요한 결정은 하루 묵혔다가 내리는 편이 좋아요.',
     money: '충동구매나 빌려주는 돈을 조심하세요. 큰 지출은 한 번 더 확인하는 게 안전해요.',
@@ -49,7 +47,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '여유와 재미가 따라오는 날이에요. 즐기면서 하는 일에서 좋은 결과가 나와요.',
       이달: '꾸준히 만들어내는 힘이 좋은 달이에요. 손에 익은 일을 조금씩 쌓아가 보세요.',
-      올해: '재능이 자연스럽게 드러나는 해예요. 좋아하는 일을 오래 붙들수록 결실이 커져요.',
     },
     flow: '서두르지 않아도 일이 제자리를 찾아가요. 아이디어가 떠오르면 바로 적어두세요.',
     money: '먹고 즐기는 지출이 늘 수 있지만, 솜씨와 기술로 버는 흐름도 함께 좋아져요.',
@@ -60,7 +57,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '말과 감각이 빛나는 날이에요. 재치 있는 한마디가 분위기를 바꿀 수 있어요.',
       이달: '표현력이 살아나는 달이에요. 발표, 글, 콘텐츠처럼 드러내는 일에 힘을 실어보세요.',
-      올해: '틀을 깨고 새로운 방식을 찾는 해예요. 창의적인 시도가 주목받아요.',
     },
     flow: '번뜩이는 생각이 많아요. 다만 규칙이나 절차를 건너뛰면 되돌아올 수 있어요.',
     money: '아이디어가 돈이 되는 흐름이에요. 기분 전환용 소비는 한도를 정해두세요.',
@@ -71,7 +67,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '움직일수록 기회가 보이는 날이에요. 새로운 장소와 사람에게서 힌트를 얻어요.',
       이달: '활동 범위가 넓어지는 달이에요. 바쁘게 움직인 만큼 성과도 커져요.',
-      올해: '큰 판을 보는 눈이 열리는 해예요. 기회가 많은 만큼 고르는 기준이 중요해요.',
     },
     flow: '여러 일이 한꺼번에 들어와요. 가장 중요한 한 가지를 먼저 끝내면 나머지도 풀려요.',
     money: '들어오는 돈도 나가는 돈도 큰 흐름이에요. 확실하지 않은 투자는 금액을 줄이세요.',
@@ -82,7 +77,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '꼼꼼함이 보상받는 날이에요. 미뤄둔 정리와 계산을 끝내기 좋아요.',
       이달: '성실하게 쌓은 것이 눈에 보이는 달이에요. 계획대로 가는 것이 가장 빠른 길이에요.',
-      올해: '생활의 기반이 단단해지는 해예요. 저축과 자산 정리에 힘을 쏟기 좋아요.',
     },
     flow: '무리한 도전보다 하던 일을 마무리하는 데 유리해요. 작은 완성이 자신감을 줘요.',
     money: '안정적인 수입과 저축에 좋은 흐름이에요. 고정 지출을 점검해 보세요.',
@@ -93,7 +87,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '긴장감이 도는 날이에요. 어려운 일일수록 정면으로 다루면 인정받을 수 있어요.',
       이달: '책임이 무거워지는 달이에요. 우선순위를 줄이면 압박이 실력으로 바뀌어요.',
-      올해: '도전이 나를 키우는 해예요. 쉽지 않아도 지나고 나면 한 단계 올라서 있어요.',
     },
     flow: '예상 밖의 요청이 들어올 수 있어요. 다 떠안지 말고 할 수 있는 만큼만 약속하세요.',
     money: '갑작스러운 지출에 대비해 여윳돈을 남겨두세요. 보증이나 무리한 대출은 피하세요.',
@@ -104,7 +97,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '신뢰를 얻는 날이에요. 약속과 예의를 지키는 모습이 좋은 평가로 이어져요.',
       이달: '자리와 역할이 분명해지는 달이에요. 공식적인 일, 시험, 면접에 힘이 실려요.',
-      올해: '명예와 책임이 함께 오는 해예요. 맡은 자리에서 인정받을 기회가 생겨요.',
     },
     flow: '정해진 절차를 따르면 막힘이 없어요. 지름길보다 정석이 빠른 때예요.',
     money: '큰 욕심보다 안정이 맞아요. 세금, 계약, 서류를 챙기면 새는 돈을 막을 수 있어요.',
@@ -115,7 +107,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '직관이 예민해지는 날이에요. 혼자 깊이 생각하는 시간에서 답이 나와요.',
       이달: '남다른 분야에 마음이 가는 달이에요. 공부나 연구처럼 파고드는 일이 잘 맞아요.',
-      올해: '생각의 방향이 바뀌는 해예요. 낯선 배움이 뜻밖의 길을 열어줘요.',
     },
     flow: '겉으로는 느려 보여도 속으로는 정리되는 때예요. 결론을 서두르지 마세요.',
     money: '새로운 수입보다 지출 습관을 돌아보기 좋아요. 귀가 솔깃한 제안은 꼭 확인하세요.',
@@ -126,7 +117,6 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
     summary: {
       오늘: '도움과 배움이 들어오는 날이에요. 모르는 것은 편하게 물어보면 길이 열려요.',
       이달: '든든한 지원을 받는 달이에요. 자격증, 공부, 문서와 관련된 일이 순조로워요.',
-      올해: '나를 채우는 해예요. 배움과 귀인의 도움이 다음 몇 년의 밑거름이 돼요.',
     },
     flow: '받아들이는 만큼 성장해요. 조언을 들으면 시행착오가 줄어들어요.',
     money: '문서와 계약에 좋은 흐름이에요. 나를 키우는 배움에 쓰는 돈은 아깝지 않아요.',
@@ -167,8 +157,7 @@ const RELATION_TEXT: Record<BranchRelation, { summary: string; people: string; h
 export function getPeriodPillar(period: FortunePeriodKey, today: YMD): Pillar {
   const { year, month, day } = today;
   if (period === '오늘') return getDayPillar(year, month, day);
-  const yearPillar = getYearPillar(year, month, day);
-  return period === '올해' ? yearPillar : getMonthPillar(year, month, day, yearPillar.gan);
+  return getMonthPillar(year, month, day, getYearPillar(year, month, day).gan);
 }
 
 /** 해당 기간의 간지를 일간(십성)·일지(합충)와 견주어 만든 기본 운세 */

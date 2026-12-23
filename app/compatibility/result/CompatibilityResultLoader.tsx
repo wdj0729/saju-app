@@ -16,16 +16,6 @@ function CompatibilityResultSkeleton() {
           <SkeletonBox className="h-16 w-24" />
           <SkeletonBox className="h-4 w-20" />
         </div>
-        <div className="bg-card rounded-2xl p-4 flex flex-col gap-3">
-          <SkeletonBox className="h-3 w-20" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-2">
-              <SkeletonBox className="flex-1 h-3" />
-              <SkeletonBox className="h-3 w-4 shrink-0" />
-              <SkeletonBox className="flex-1 h-3" />
-            </div>
-          ))}
-        </div>
         <div className="bg-card rounded-2xl p-4 flex flex-col gap-2">
           <SkeletonBox className="h-3 w-20" />
           <SkeletonBox className="h-4 w-full" />
