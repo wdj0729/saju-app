@@ -1,9 +1,10 @@
 import type { SajuSummary } from '@/lib/saju-summary';
 
+// 아래 카드(일주 → 기운의 균형 → 대운)와 같은 순서
 const ROWS = [
   { key: 'me', icon: '🌱', label: '타고난 나' },
-  { key: 'now', icon: '🌊', label: '지금은' },
   { key: 'help', icon: '🍀', label: '도움이 되는 것' },
+  { key: 'now', icon: '🌊', label: '지금은' },
 ] as const;
 
 export default function SajuSummaryCard({ summary }: { summary: SajuSummary }) {

@@ -1,16 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { loadSession, saveSession, type SajuSession } from '@/lib/session';
-import { loadProfiles } from '@/lib/profiles';
-import type { Profile } from '@/lib/profiles';
-import { formatProfileSummary, sortProfiles } from '@/lib/profile-list';
+import { loadSession, saveSession } from '@/lib/session';
 import {
   emptyBirthForm,
-  profileToBirthForm,
+  inputToBirthForm,
   validateBirthForm,
   type BirthDraft,
 } from '@/lib/birth-form';
@@ -19,22 +15,17 @@ import PersonInputFields from '@/components/PersonInputFields';
 
 export default function SajuLoader() {
   const router = useRouter();
-  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [form, setForm] = useState<BirthDraft>(emptyBirthForm);
-  const [previous, setPrevious] = useState<SajuSession | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setProfiles(sortProfiles(loadProfiles()));
+    // ‘다시 입력하기’로 왔을 때만 채운다. 다른 사람을 볼 때는 빈 칸에서 시작한다.
+    if (new URLSearchParams(window.location.search).get('edit') !== '1') return;
     const session = loadSession();
     if (!session) return;
-    setPrevious(session);
-    // ‘다시 입력하기’로 왔을 때만 채운다. 새 프로필을 추가할 때는 빈 칸에서 시작한다.
-    if (new URLSearchParams(window.location.search).get('edit') === '1') {
-      setIsEditing(true);
-      setForm(profileToBirthForm(session.input));
-    }
+    setIsEditing(true);
+    setForm(inputToBirthForm(session.input));
   }, []);
 
   function handleChange(next: BirthDraft) {
@@ -78,65 +69,7 @@ export default function SajuLoader() {
       </header>
 
       <div className="flex flex-col gap-5 px-4 py-6 flex-1">
-        {previous && !isEditing && (
-          <Link
-            href="/saju/result"
-            className="bg-card rounded-2xl px-4 min-h-12 flex items-center justify-between text-sm text-primary hover:bg-card-hover transition-colors"
-          >
-            <span className="truncate">
-              🔮 {previous.input.name ? `${previous.input.name}의 사주` : '보던 사주'} 이어서 보기
-            </span>
-            <span className="text-muted" aria-hidden="true">
-              →
-            </span>
-          </Link>
-        )}
-
-        {profiles.length > 0 && (
-          <div className="bg-card rounded-2xl px-4 py-3">
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs text-muted font-medium">저장된 프로필 불러오기</p>
-              <Link
-                href="/profiles"
-                className="min-h-11 -mr-2 px-2 inline-flex items-center text-xs text-primary"
-              >
-                프로필 관리
-              </Link>
-            </div>
-            <div className="flex flex-col gap-2">
-              {profiles.map((profile) => (
-                <div
-                  key={profile.id}
-                  className="flex justify-between items-center bg-card-hover rounded-xl px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm text-primary font-medium">
-                      {profile.favorite && '★ '}
-                      {profile.name || '이름 없음'}
-                    </p>
-                    <p className="truncate text-xs text-muted">{formatProfileSummary(profile)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleChange(profileToBirthForm(profile))}
-                    className="min-h-11 -my-1 px-3 text-sm text-primary hover:opacity-70 transition-opacity flex-shrink-0"
-                    aria-label={`${profile.name || '이름 없음'} 선택`}
-                  >
-                    선택
-                  </button>
-                </div>
-              ))}
-            </div>
-            <p className="text-xs text-muted mt-3 text-center">또는 새로 입력하기 ↓</p>
-          </div>
-        )}
-
-        <PersonInputFields
-          value={form}
-          onChange={handleChange}
-          showOptionalHints
-          namePlaceholder="이름을 입력하세요"
-        />
+        <PersonInputFields value={form} onChange={handleChange} />
 
         {error && (
           <p role="alert" className="text-sm text-hwa text-center">

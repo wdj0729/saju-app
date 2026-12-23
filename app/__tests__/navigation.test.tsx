@@ -1,19 +1,14 @@
 /**
  * @jest-environment jsdom
  */
-import { StrictMode } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import SessionExpiredPage from '@/components/SessionExpiredPage';
 import SiteFooter from '@/components/SiteFooter';
-import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
-import { setPrefillA } from '@/lib/compatibility-prefill';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { loadCompatSession } from '@/lib/compatibility';
 import { loadSession, saveSession, type SajuSessionInput } from '@/lib/session';
 import nextConfig from '../../next.config';
 import HomePage from '../page';
 import SajuLoader from '../saju/SajuLoader';
-import CompatibilityLoader from '../compatibility/CompatibilityLoader';
+import SajuResultContent from '../saju/result/SajuResultContent';
 
 const push = jest.fn();
 const router = { push, replace: jest.fn() };
@@ -54,23 +49,22 @@ describe('첫 화면', () => {
     expect(screen.queryByRole('link', { name: /뒤로/ })).not.toBeInTheDocument();
   });
 
-  it('저장된 프로필이 있을 때만 관리 화면으로 이어진다', () => {
-    const { unmount } = render(<HomePage />);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    unmount();
-
-    localStorage.setItem(
-      'saju-profiles',
-      JSON.stringify([{ ...input, id: 'p1', ilgan: '癸', createdAt: 0 }])
-    );
+  it('예전에 저장한 프로필이 있어도 목록을 보여주지 않고, 지우지도 않는다', () => {
+    const saved = JSON.stringify([{ ...input, id: 'p1', ilgan: '癸', createdAt: 0 }]);
+    localStorage.setItem('saju-profiles', saved);
     render(<HomePage />);
-    expect(screen.getByRole('link', { name: '프로필 관리' })).toHaveAttribute('href', '/profiles');
+    expect(screen.queryByText(/프로필/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(localStorage.getItem('saju-profiles')).toBe(saved);
   });
 
-  it('예전 사주 입력 주소와 없앤 운세 주소는 첫 화면으로 보낸다', async () => {
+  it('예전 사주 입력 주소와 없앤 화면의 주소는 첫 화면으로 보낸다', async () => {
     expect(await nextConfig.redirects?.()).toEqual([
       { source: '/saju', destination: '/', permanent: false },
       { source: '/fortune/:path*', destination: '/', permanent: false },
+      { source: '/compatibility/:path*', destination: '/', permanent: false },
+      { source: '/profiles', destination: '/', permanent: false },
+      { source: '/saju/share', destination: '/', permanent: false },
     ]);
   });
 
@@ -82,7 +76,7 @@ describe('첫 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '새로 입력' }));
     expect(screen.getByLabelText('년도')).toHaveValue('');
     expect(window.location.search).toBe('');
-    expect(screen.getByRole('link', { name: /이어서 보기/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
 
@@ -122,14 +116,11 @@ describe('사주 입력', () => {
     expect(loadSession()?.input).toMatchObject({ gender: 'F', year: 1991, month: 3, day: 14 });
   });
 
-  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 비워 둔 채 결과로 돌아갈 길을 준다', () => {
+  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 보던 사주 없이 비워 둔다', () => {
     saveInput();
     const { unmount } = render(<SajuLoader />);
     expect(screen.getByLabelText('년도')).toHaveValue('');
-    expect(screen.getByRole('link', { name: /홍길동의 사주 이어서 보기/ })).toHaveAttribute(
-      'href',
-      '/saju/result'
-    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     unmount();
 
     window.history.replaceState(null, '', '/?edit=1');
@@ -145,67 +136,8 @@ it('화면 아래에는 안내 문구만 있다', () => {
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
-it('궁합은 방금 본 사주를 내 정보에만 채운다', () => {
-  saveInput();
-  render(<CompatibilityLoader />);
-  const [mine, partner] = screen.getAllByLabelText('년도');
-  expect(mine).toHaveValue('1991');
-  expect(partner).toHaveValue('');
-  fireEvent.click(screen.getByRole('button', { name: '궁합 분석하기' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('상대방 정보: 성별을 선택해주세요');
-});
-
-it('궁합은 고른 관계를 저장하고, 다시 입력하기로 오면 되살린다', () => {
-  saveInput();
-  const { unmount } = render(<CompatibilityLoader />);
-  expect(screen.getByRole('button', { name: /연인/ })).toHaveAttribute('aria-pressed', 'true');
-  fireEvent.click(screen.getByRole('button', { name: /동료/ }));
-  fireEvent.click(screen.getAllByRole('button', { name: '남성' })[1]);
-  const partner = (label: string) => screen.getAllByLabelText(label)[1];
-  fireEvent.change(partner('년도'), { target: { value: '1988' } });
-  fireEvent.change(partner('월'), { target: { value: '07' } });
-  fireEvent.change(partner('일'), { target: { value: '20' } });
-  fireEvent.click(screen.getByRole('button', { name: '궁합 분석하기' }));
-  expect(push).toHaveBeenCalledWith('/compatibility/result');
-  expect(loadCompatSession()?.relation).toBe('coworker');
-  unmount();
-
-  window.history.replaceState(null, '', '/compatibility?edit=1');
-  render(<CompatibilityLoader />);
-  expect(screen.getByRole('button', { name: /동료/ })).toHaveAttribute('aria-pressed', 'true');
-});
-
-it('궁합은 고른 프로필을 방금 본 사주보다 먼저 쓴다', () => {
-  saveInput();
-  setPrefillA({ ...input, id: 'p2', year: 1985, ilgan: '癸', createdAt: 0 });
-  render(
-    <StrictMode>
-      <CompatibilityLoader />
-    </StrictMode>
-  );
-  expect(screen.getAllByLabelText('년도')[0]).toHaveValue('1985');
-});
-
-describe('결과가 없는 화면', () => {
-  function Page() {
-    const session = useSessionOrRedirect(loadSession, null);
-    if (session === 'not-found') return <SessionExpiredPage redirectPath="/" />;
-    return <p>{session?.input.name} 결과</p>;
-  }
-
-  it('처음 온 사람에게 만료됐다고 하지 않는다', () => {
-    render(<Page />);
-    expect(screen.queryByText(/만료/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute('href', '/');
-  });
-
-  it('저장된 프로필을 고르면 바로 결과로 바뀐다', async () => {
-    localStorage.setItem(
-      'saju-profiles',
-      JSON.stringify([{ ...input, id: 'p1', ilgan: '癸', createdAt: 0 }])
-    );
-    render(<Page />);
-    fireEvent.click(screen.getByRole('button', { name: '홍길동 프로필 선택' }));
-    expect(await screen.findByText('홍길동 결과')).toBeInTheDocument();
-  });
+it('결과가 없으면 만료됐다고 하지 않고 입력 화면으로 안내한다', () => {
+  render(<SajuResultContent />);
+  expect(screen.queryByText(/만료/)).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute('href', '/');
 });

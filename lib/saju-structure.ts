@@ -1,8 +1,7 @@
 import type { SajuResult } from './saju-calculator';
-import { GAN_OHAENG, JIJANGGAN, JI_OHAENG, type Ohaeng } from './saju-data';
+import { GAN_OHAENG, JI_OHAENG, type Ohaeng } from './saju-data';
 import { OHAENG_CONTROLS, OHAENG_GENERATES } from './ohaeng-relations';
 import { getMostLackingOhaeng } from './ohaeng-advice';
-import { getGanSipsin } from './sipsin';
 
 export type Strength = '신강' | '중화' | '신약';
 
@@ -12,7 +11,6 @@ export interface SajuStructure {
   supportRatio: number;
   yongsin: Ohaeng;
   yongsinReason: string;
-  gyeokguk: string;
 }
 
 const ELEMENTS: Ohaeng[] = ['목', '화', '토', '금', '수'];
@@ -38,16 +36,6 @@ function weighElements(saju: SajuResult): Record<Ohaeng, number> {
   return weights;
 }
 
-/** 월지 지장간 중 천간에 드러난 글자(정기 → 중기 → 여기 순), 없으면 정기로 격을 잡는다. */
-function getGyeokguk(saju: SajuResult): string {
-  const visible = [saju.month.gan, saju.year.gan, saju.hour?.gan];
-  const hidden = [...JIJANGGAN[saju.month.ji]].reverse();
-  const sipsin = getGanSipsin(saju.ilgan, hidden.find((g) => visible.includes(g)) ?? hidden[0]);
-  if (sipsin === '비견') return '건록격';
-  if (sipsin === '겁재') return '월겁격';
-  return `${sipsin}격`;
-}
-
 /**
  * 억부(抑扶)를 기본으로, 균형 잡힌 사주는 조후(調候)로 용신을 추정하는 간이 판정.
  * 유파에 따라 결론이 다를 수 있어 화면에서도 '간이'로 안내한다.
@@ -63,7 +51,6 @@ export function analyzeStructure(saju: SajuResult): SajuStructure {
   const total = ELEMENTS.reduce((sum, e) => sum + w[e], 0);
   const supportRatio = Math.round(((w[me] + w[mother]) / total) * 100);
   const strength: Strength = supportRatio >= 55 ? '신강' : supportRatio <= 35 ? '신약' : '중화';
-  const gyeokguk = getGyeokguk(saju);
 
   let yongsin: Ohaeng;
   let yongsinReason: string;
@@ -97,5 +84,5 @@ export function analyzeStructure(saju: SajuResult): SajuStructure {
     yongsinReason = '전체 균형이 좋은 편이라, 가장 옅은 기운을 보태면 더 편안해져요.';
   }
 
-  return { strength, supportRatio, yongsin, yongsinReason, gyeokguk };
+  return { strength, supportRatio, yongsin, yongsinReason };
 }

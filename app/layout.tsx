@@ -12,7 +12,7 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
-const defaultDescription = '생년월일시 입력만으로 AI가 분석하는 사주팔자와 궁합.';
+const defaultDescription = '생년월일시만 입력하면 쉬운 말로 풀어주는 사주팔자.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
