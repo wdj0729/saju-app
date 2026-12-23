@@ -117,6 +117,27 @@ describe('사주 결과', () => {
     expect(screen.queryByRole('button', { name: /^2026년/ })).not.toBeInTheDocument();
   });
 
+  // 대운은 만 나이로 바뀌므로 생일과 입춘에 따라 연도 목록의 앞뒤로 한 해가 더 걸친다.
+  it.each([
+    ['생일이 안 지난 대운 마지막 해', '2026-12-23', { year: 1968, month: 12, day: 31 }, 2016, 2026],
+    [
+      '생일이 지난 대운 첫해의 입춘 전',
+      '2027-01-20',
+      { year: 1968, month: 1, day: 10 },
+      2026,
+      2036,
+    ],
+  ])('%s에도 올해가 목록에 있다', (_, now, birth, first, last) => {
+    jest.setSystemTime(new Date(`${now}T03:00:00Z`));
+    open(birth);
+    render(<SajuResultContent />);
+    const years = within(screen.getByRole('group', { name: '연도별 흐름' })).getAllByRole('button');
+    expect(years[0]).toHaveTextContent(String(first));
+    expect(years.at(-1)).toHaveTextContent(String(last));
+    fireEvent.click(screen.getByRole('button', { name: /^2026년.*올해/ }));
+    expect(screen.getByRole('button', { name: /이번 달/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('바로가기를 누르면 그 자리로 옮겨 간다', () => {
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function () {

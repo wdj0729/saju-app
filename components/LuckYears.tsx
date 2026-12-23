@@ -59,22 +59,24 @@ function LuckCell({
 interface LuckYearsProps {
   saju: SajuResult;
   startYear: number;
+  isCurrentDaewoon: boolean;
 }
 
 /** 대운 10년을 연도별로 보여주고, 연도를 누르면 그해의 열두 달을 펼친다. */
-export default function LuckYears({ saju, startYear }: LuckYearsProps) {
+export default function LuckYears({ saju, startYear, isCurrentDaewoon }: LuckYearsProps) {
   const [current] = useState(() => getCurrentLuck(Date.now()));
   const [openYear, setOpenYear] = useState<number | null>(null);
   const [monthIndex, setMonthIndex] = useState<number | null>(null);
 
-  const years = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, i) => ({
-        year: startYear + i,
-        luck: getYearLuck(saju, startYear + i),
-      })),
-    [saju, startYear]
-  );
+  const years = useMemo(() => {
+    // 대운은 만 나이로 바뀌어 11개 해에 걸친다. 지금 대운이면 올해가 빠지지 않게 앞뒤로 늘린다.
+    const first = isCurrentDaewoon ? Math.min(startYear, current.year) : startYear;
+    const last = isCurrentDaewoon ? Math.max(startYear + 9, current.year) : startYear + 9;
+    return Array.from({ length: last - first + 1 }, (_, i) => ({
+      year: first + i,
+      luck: getYearLuck(saju, first + i),
+    }));
+  }, [saju, startYear, isCurrentDaewoon, current.year]);
   const months = useMemo(
     () => (openYear === null ? [] : getMonthLucks(saju, openYear)),
     [saju, openYear]

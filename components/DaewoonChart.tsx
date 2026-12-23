@@ -153,7 +153,12 @@ function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps
         <p className="text-sm text-muted leading-relaxed mt-3">{interpretation.desc}</p>
       </div>
 
-      <LuckYears key={selectedIdx} saju={saju} startYear={birthYear + selected.startAge} />
+      <LuckYears
+        key={selectedIdx}
+        saju={saju}
+        startYear={birthYear + selected.startAge}
+        isCurrentDaewoon={isCurrentSelected}
+      />
     </div>
   );
 }
