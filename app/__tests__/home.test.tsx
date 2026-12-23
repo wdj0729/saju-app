@@ -60,11 +60,29 @@ describe('홈 프로필 가져오기', () => {
 
     importFile([profile]);
 
-    expect(await screen.findByText('1개 가져왔어요')).toBeInTheDocument();
+    expect(await screen.findByText('1명 추가했어요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^홍길동 1990/ })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: '내보낸 프로필 파일 가져오기' })
     ).not.toBeInTheDocument();
+  });
+
+  it('추가한 사람, 메모·즐겨찾기를 채운 사람, 그대로 둔 사람을 나눠 알려준다', async () => {
+    const [a, b, c] = ['가', '나', '다'].map((name) => ({ ...profile, id: name, name }));
+    localStorage.setItem('saju-profiles', JSON.stringify([a, b]));
+    render(<Home />);
+    importFile([a, { ...b, memo: '3월에 이직' }, c]);
+    expect(
+      await screen.findByText(
+        '1명 추가했어요 · 1명의 메모·즐겨찾기를 채웠어요 · 1명은 이미 있어 그대로 뒀어요'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/3월에 이직/)).toBeInTheDocument();
+    // 목록이 길어도 보이게 가져오기 버튼이 있는 목록 위쪽에 알려준다.
+    const list = screen.getByRole('list', { name: '저장된 프로필' });
+    expect(
+      screen.getByRole('status').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('이름이 글자가 아닌 프로필은 걸러서 화면이 깨지지 않는다', async () => {
@@ -166,7 +184,7 @@ describe('저장 목록', () => {
   it('가져온 파일의 메모가 글자가 아니면 메모만 버린다', async () => {
     render(<Home />);
     importFile([{ ...profile, memo: { a: 1 }, favorite: 'yes' }]);
-    expect(await screen.findByText('1개 가져왔어요')).toBeInTheDocument();
+    expect(await screen.findByText('1명 추가했어요')).toBeInTheDocument();
     expect(stored()[0]).not.toHaveProperty('memo');
     expect(stored()[0]).not.toHaveProperty('favorite');
   });

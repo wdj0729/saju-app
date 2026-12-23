@@ -5,7 +5,9 @@ import {
   isProfileSaved,
   parseImportedProfiles,
   importProfiles,
+  updateProfile,
 } from '../profiles';
+import type { Profile } from '../profiles';
 import type { SajuSessionInput } from '../session';
 import { setupStorageMock } from './test-utils';
 
@@ -209,6 +211,68 @@ describe('importProfiles', () => {
     const result = await importProfiles(file);
     expect(result.added).toBe(0);
     expect(result.skipped).toBe(1);
+  });
+
+  const importAll = (profiles: Profile[]) =>
+    importProfiles(new File([JSON.stringify({ version: 1, profiles })], 'test.json'));
+  /** 이 기기에 한 명을 저장하고, 다른 기기에서 내보낸 같은 사람을 돌려준다. */
+  const saveAndCopy = (here: Partial<Profile>, there: Partial<Profile>): Profile => {
+    saveProfile(INPUT, '甲');
+    const [saved] = loadProfiles();
+    updateProfile(saved.id, here);
+    return { ...saved, ...there };
+  };
+
+  it('이미 있는 사람은 비어 있는 메모와 즐겨찾기만 채운다', async () => {
+    const copy = saveAndCopy({}, { memo: '3월에 이직', favorite: true, name: '홍길동' });
+    expect(await importAll([copy])).toEqual({ added: 0, updated: 1, skipped: 0 });
+    expect(loadProfiles()).toEqual([
+      expect.objectContaining({ memo: '3월에 이직', favorite: true }),
+    ]);
+  });
+
+  it('이미 쓴 메모와 켜 둔 즐겨찾기는 그대로 둔다', async () => {
+    const copy = saveAndCopy({ memo: '내 메모', favorite: true }, { memo: '다른 메모' });
+    expect(await importAll([copy])).toEqual({ added: 0, updated: 0, skipped: 1 });
+    expect(loadProfiles()[0]).toMatchObject({ memo: '내 메모', favorite: true });
+  });
+
+  it('메모를 지워 빈칸이면 채우고, 가져온 메모가 빈칸이면 바뀐 것으로 세지 않는다', async () => {
+    const copy = saveAndCopy({ memo: '' }, { memo: '새 메모' });
+    expect((await importAll([copy])).updated).toBe(1);
+    expect(loadProfiles()[0].memo).toBe('새 메모');
+    expect(await importAll([{ ...copy, memo: '' }])).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
+  it('껐던 즐겨찾기나 지운 메모는 채울 것이 없으면 바뀐 것으로 세지 않는다', async () => {
+    const copy = saveAndCopy({ memo: '', favorite: false }, {});
+    expect(await importAll([copy])).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
+  it('두 기기에서 따로 저장한 같은 사람은 하나로 합친다', async () => {
+    const copy = saveAndCopy({}, { id: '다른-기기-id', memo: '3월에 이직' });
+    expect(await importAll([copy])).toEqual({ added: 0, updated: 1, skipped: 0 });
+    expect(loadProfiles()).toHaveLength(1);
+    expect(loadProfiles()[0]).toMatchObject({ memo: '3월에 이직' });
+    expect(loadProfiles()[0].id).not.toBe('다른-기기-id');
+  });
+
+  it('이 기기에서 이름이나 생일을 고친 사람은 고친 그대로 둔다', async () => {
+    const copy = saveAndCopy({ name: '홍길순', day: 16 }, { memo: '메모' });
+    await importAll([copy]);
+    expect(loadProfiles()).toEqual([
+      expect.objectContaining({ name: '홍길순', day: 16, memo: '메모' }),
+    ]);
+  });
+
+  it('저장하지 못하면 가져왔다고 하지 않는다', async () => {
+    const original = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new DOMException('QuotaExceededError');
+    };
+    const profile: Profile = { ...INPUT, id: 'new', ilgan: '甲', createdAt: 0 };
+    await expect(importAll([profile])).rejects.toThrow('저장하지 못했어요');
+    localStorage.setItem = original;
   });
 
   it('잘못된 JSON → reject', async () => {
