@@ -11,7 +11,7 @@ function FortuneSkeleton() {
         <SkeletonBox className="h-4 w-28" />
       </header>
       <div className="flex border-b border-border">
-        {[0, 1, 2].map((i) => (
+        {[0, 1].map((i) => (
           <div key={i} className="flex-1 py-3 flex justify-center">
             <SkeletonBox className="h-4 w-8" />
           </div>
@@ -28,6 +28,9 @@ function FortuneSkeleton() {
           <SkeletonBox className="h-3 w-24" />
           <SkeletonBox className="h-10 w-full rounded-xl" />
         </div>
+      </div>
+      <div className="px-4 pb-3">
+        <SkeletonBox className="h-11 w-full rounded-2xl" />
       </div>
       <div className="flex gap-3 px-4 pb-8">
         <SkeletonBox className="flex-1 h-12 rounded-2xl" />
