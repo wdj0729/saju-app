@@ -101,9 +101,11 @@ export default function Home() {
       const result = await importProfiles(file);
       setProfiles(loadProfiles());
       setImportMsg(
-        result.skipped > 0
-          ? `${result.added}개 가져왔어요 · ${result.skipped}개 중복 건너뜀`
-          : `${result.added}개 가져왔어요`
+        result.added + result.skipped === 0
+          ? '파일에 가져올 수 있는 프로필이 없어요.'
+          : result.skipped > 0
+            ? `${result.added}개 가져왔어요 · ${result.skipped}개 중복 건너뜀`
+            : `${result.added}개 가져왔어요`
       );
     } catch (err: unknown) {
       setImportMsg(err instanceof Error ? err.message : '가져오기 실패');
@@ -251,14 +253,6 @@ export default function Home() {
               </Link>
             )}
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={handleImport}
-          />
-          {importMsg && <p className="text-xs text-muted mt-2 text-center">{importMsg}</p>}
         </div>
       )}
 
@@ -287,6 +281,29 @@ export default function Home() {
           </button>
         ))}
       </div>
+
+      {/* 새 기기에는 저장된 프로필이 없으므로 가져오기는 프로필 목록 밖에서도 할 수 있어야 한다. */}
+      {profiles.length === 0 && (
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          className="mt-4 text-xs text-muted underline hover:text-primary transition-colors"
+        >
+          내보낸 프로필 파일 가져오기
+        </button>
+      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        aria-label="프로필 파일"
+        onChange={handleImport}
+      />
+      {importMsg && (
+        <p role="status" className="text-xs text-muted mt-2 text-center">
+          {importMsg}
+        </p>
+      )}
     </main>
   );
 }
