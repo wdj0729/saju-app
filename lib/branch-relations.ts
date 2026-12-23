@@ -10,18 +10,24 @@ const HYEONG = pairSet(['寅巳', '巳申', '寅申', '丑戌', '戌未', '丑�
 const JAHYEONG = new Set(['辰辰', '午午', '酉酉', '亥亥']);
 const WONJIN = pairSet(['子未', '丑午', '寅酉', '卯申', '辰亥', '巳戌']);
 const HAE = pairSet(['子未', '丑午', '寅巳', '卯辰', '申亥', '酉戌']);
-const SAMHAP_GROUPS = ['寅午戌', '申子辰', '巳酉丑', '亥卯未'];
+export const SAMHAP_GROUPS = ['寅午戌', '申子辰', '巳酉丑', '亥卯未'];
+
+/** 두 지지의 관계를 영향이 큰 순서로 모두 돌려준다. */
+export function getBranchRelations(a: string, b: string): BranchRelation[] {
+  const pair = a + b;
+  const result: BranchRelation[] = [];
+  if (YUKHAP.has(pair)) result.push('육합');
+  if (CHUNG.has(pair)) result.push('충');
+  if (a !== b && SAMHAP_GROUPS.some((g) => g.includes(a) && g.includes(b))) result.push('삼합');
+  if (HYEONG.has(pair) || JAHYEONG.has(pair)) result.push('형');
+  if (WONJIN.has(pair)) result.push('원진');
+  if (HAE.has(pair)) result.push('해');
+  return result;
+}
 
 /** 두 지지의 관계. 여러 개가 겹치면 영향이 큰 하나만 고른다. */
 export function getBranchRelation(a: string, b: string): BranchRelation | null {
-  const pair = a + b;
-  if (YUKHAP.has(pair)) return '육합';
-  if (CHUNG.has(pair)) return '충';
-  if (a !== b && SAMHAP_GROUPS.some((g) => g.includes(a) && g.includes(b))) return '삼합';
-  if (HYEONG.has(pair) || JAHYEONG.has(pair)) return '형';
-  if (WONJIN.has(pair)) return '원진';
-  if (HAE.has(pair)) return '해';
-  return null;
+  return getBranchRelations(a, b)[0] ?? null;
 }
 
 const GAN_HAP = pairSet(['甲己', '乙庚', '丙辛', '丁壬', '戊癸']);
