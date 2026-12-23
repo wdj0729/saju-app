@@ -7,6 +7,7 @@ import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
 import { toSajuInput } from '@/lib/birth-form';
 import { analyzeStructure } from '@/lib/saju-structure';
+import { getSajuSummary } from '@/lib/saju-summary';
 import { GAN_OHAENG } from '@/lib/saju-data';
 import { getFortuneYear } from '@/lib/constants';
 import { saveProfile, isProfileSaved } from '@/lib/profiles';
@@ -15,6 +16,7 @@ import { calculateDaewoon, calcMadeAge } from '@/lib/daewoon';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { useAiSections } from '@/hooks/useAiSections';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import SajuSummaryCard from '@/components/SajuSummaryCard';
 import SajuGrid from '@/components/SajuGrid';
 import IljuCard from '@/components/IljuCard';
 import BalanceCard from '@/components/BalanceCard';
@@ -76,6 +78,14 @@ export default function SajuResultContent() {
   const solarBirth = session && session !== 'not-found' ? session.result.solar : undefined;
   const birthYear =
     solarBirth?.year ?? (session && session !== 'not-found' ? session.input.year : 0);
+
+  const summary = useMemo(
+    () =>
+      session && session !== 'not-found' && daewoon
+        ? getSajuSummary(session.result, daewoon, currentAge, birthYear)
+        : null,
+    [session, daewoon, currentAge, birthYear]
+  );
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
@@ -149,6 +159,7 @@ export default function SajuResultContent() {
             저장해 두면 다음에 다시 입력하지 않아도 돼요.
           </p>
         )}
+        {summary && <SajuSummaryCard summary={summary} />}
         <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
 
         {result.adjustedTime && (
