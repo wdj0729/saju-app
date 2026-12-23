@@ -1,4 +1,4 @@
-import { GAN, GAN_OHAENG, JIJANGGAN } from './saju-data';
+import { GAN_OHAENG, JIJANGGAN, ganIndex } from './saju-data';
 import { getOhaengRelationKey, type RelationKey } from './ohaeng-relations';
 
 export type Sipsin =
@@ -37,7 +37,7 @@ const SIPSIN_BY_RELATION: Record<RelationKey, [Sipsin, Sipsin]> = {
 };
 
 function isYang(gan: string): boolean {
-  return GAN.indexOf(gan as (typeof GAN)[number]) % 2 === 0;
+  return ganIndex(gan) % 2 === 0;
 }
 
 /** 일간 기준 천간의 십성 */

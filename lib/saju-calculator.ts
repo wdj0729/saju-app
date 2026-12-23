@@ -6,6 +6,7 @@ import {
   JIJANGGAN,
   OHODUN,
   OJADUN,
+  ganIndex,
   type Ohaeng,
 } from './saju-data';
 import { getSeoulDstMinutes, seoulToUtcMs, utcMsToYmd, type YMD } from './kst';
@@ -69,11 +70,16 @@ export function toSolarDate(
   return solar;
 }
 
+function makePillar(ganIdx: number, jiIdx: number): Pillar {
+  const gan = GAN[ganIdx];
+  const ji = JI[jiIdx];
+  return { gan, ji, ganElement: GAN_OHAENG[gan], jiElement: JI_OHAENG[ji] };
+}
+
+/** 60갑자의 순서로 기둥을 만든다. 범위를 벗어나면 돌아서 센다. */
 export function indexToPillar(index: number): Pillar {
   const i = ((index % 60) + 60) % 60;
-  const gan = GAN[i % 10];
-  const ji = JI[i % 12];
-  return { gan, ji, ganElement: GAN_OHAENG[gan], jiElement: JI_OHAENG[ji] };
+  return makePillar(i % 10, i % 12);
 }
 
 /** instantMs는 태어난 순간. 입춘 전이면 지난해의 연주다. */
@@ -84,14 +90,9 @@ export function getYearPillar(year: number, instantMs: number): Pillar {
 
 export function getMonthPillar(yearGan: string, instantMs: number): Pillar {
   const monthJiIndex = getPreviousTerm(instantMs).jiIndex;
-  const yearGanIndex = GAN.indexOf(yearGan as (typeof GAN)[number]);
-  const inGanStart = OHODUN[yearGanIndex % 5]; // 인월 시작 月干 인덱스
+  const inGanStart = OHODUN[ganIndex(yearGan) % 5]; // 인월 시작 月干 인덱스
   const monthOffset = (monthJiIndex - 2 + 12) % 12; // 인월로부터 오프셋
-  const monthGanIndex = (inGanStart + monthOffset) % 10;
-
-  const gan = GAN[monthGanIndex];
-  const ji = JI[monthJiIndex];
-  return { gan, ji, ganElement: GAN_OHAENG[gan], jiElement: JI_OHAENG[ji] };
+  return makePillar((inGanStart + monthOffset) % 10, monthJiIndex);
 }
 
 const DAY_REF_MS = Date.UTC(1900, 0, 31); // 1900-01-31 UTC 자정
@@ -100,8 +101,7 @@ const DAY_REF_INDEX = 40; // 甲辰 = 60갑자 인덱스 40
 export function getDayPillar(y: number, m: number, d: number): Pillar {
   const inputMs = Date.UTC(y, m - 1, d);
   const daysDiff = Math.round((inputMs - DAY_REF_MS) / 86400000);
-  const index = (((daysDiff + DAY_REF_INDEX) % 60) + 60) % 60;
-  return indexToPillar(index);
+  return indexToPillar(daysDiff + DAY_REF_INDEX);
 }
 
 function hourToJiIndex(hour: number): number {
@@ -110,15 +110,11 @@ function hourToJiIndex(hour: number): number {
 }
 
 export function getHourPillar(hour: number, dayGan: string): Pillar {
-  const jiIndex = hourToJiIndex(hour);
+  const hourJiIndex = hourToJiIndex(hour);
   // 야자시(23시)는 일주는 당일이지만, 시간(時干)은 다음 날 일간을 기준으로 세운다.
-  const dayGanIndex = GAN.indexOf(dayGan as (typeof GAN)[number]) + (hour === 23 ? 1 : 0);
+  const dayGanIndex = ganIndex(dayGan) + (hour === 23 ? 1 : 0);
   const hourGanStart = OJADUN[dayGanIndex % 5];
-  const hourGanIndex = (hourGanStart + jiIndex) % 10;
-
-  const gan = GAN[hourGanIndex];
-  const ji = JI[jiIndex];
-  return { gan, ji, ganElement: GAN_OHAENG[gan], jiElement: JI_OHAENG[ji] };
+  return makePillar((hourGanStart + hourJiIndex) % 10, hourJiIndex);
 }
 
 export function calcOhaeng(pillars: (Pillar | null)[]): Record<Ohaeng, number> {

@@ -1,6 +1,7 @@
 'use client';
 
 import { SIJIN, INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
+import { formatClock } from '@/lib/birth-label';
 import { BIRTH_PLACES, isBirthPlace, type BirthPlace } from '@/lib/birth-places';
 import type { ZiRule } from '@/lib/saju-calculator';
 import type { TimeMode } from '@/lib/birth-form';
@@ -31,8 +32,6 @@ export function clockHourToSijin(hour: number): number {
   if (hour === 0 || hour === 23) return hour;
   return hour % 2 === 0 ? hour - 1 : hour;
 }
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function getMode({ hour, minute, timeMode }: BirthTime): TimeMode {
   if (hour === null) return timeMode ?? 'unknown';
@@ -78,7 +77,7 @@ export default function HourInput({ value, onChange, placeHint }: HourInputProps
           <input
             type="time"
             aria-label="태어난 시각"
-            value={value.hour === null ? '' : `${pad(value.hour)}:${pad(value.minute ?? 0)}`}
+            value={value.hour === null ? '' : formatClock(value.hour, value.minute ?? 0)}
             onChange={(e) => {
               // 시각을 지우면 이전 값으로 계산되지 않게 함께 비운다.
               if (e.target.value === '') onChange({ timeMode: 'exact', hour: null, minute: null });

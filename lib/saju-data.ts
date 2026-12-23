@@ -4,6 +4,11 @@ export const OHAENG_ORDER: readonly Ohaeng[] = ['목', '화', '토', '금', '수
 export const GAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'] as const;
 export const JI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'] as const;
 
+/** 천간의 순서(0~9). 천간이 아니면 -1 */
+export const ganIndex = (gan: string): number => (GAN as readonly string[]).indexOf(gan);
+/** 지지의 순서(0~11). 지지가 아니면 -1 */
+export const jiIndex = (ji: string): number => (JI as readonly string[]).indexOf(ji);
+
 export const GAN_OHAENG: Record<string, Ohaeng> = {
   甲: '목',
   乙: '목',

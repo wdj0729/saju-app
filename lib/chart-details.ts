@@ -5,7 +5,19 @@ import {
   type BranchRelation,
 } from './branch-relations';
 import type { Pillar, SajuResult } from './saju-calculator';
-import { GAN, JI } from './saju-data';
+import { JI, ganIndex, jiIndex } from './saju-data';
+
+export type Pillars = Pick<SajuResult, 'year' | 'month' | 'day' | 'hour'>;
+
+/** 만세력을 화면에 놓는 순서 */
+export function getPillarColumns({ year, month, day, hour }: Pillars) {
+  return [
+    { label: '시', pillar: hour },
+    { label: '일', pillar: day },
+    { label: '월', pillar: month },
+    { label: '년', pillar: year },
+  ] as const;
+}
 
 export const TWELVE_STAGES = [
   '장생',
@@ -52,9 +64,6 @@ const JANGSAENG: Record<string, string> = {
   癸: '卯',
 };
 
-const ganIndex = (gan: string) => GAN.indexOf(gan as (typeof GAN)[number]);
-const jiIndex = (ji: string) => JI.indexOf(ji as (typeof JI)[number]);
-
 /** 일간의 기운이 그 지지에서 어느 단계인지(12운성) */
 export function getTwelveStage(gan: string, ji: string): TwelveStage {
   const direction = ganIndex(gan) % 2 === 0 ? 1 : -1;
@@ -88,8 +97,6 @@ export interface ChartRelation {
   places: string[];
   chars: string[];
 }
-
-type Pillars = Pick<SajuResult, 'year' | 'month' | 'day' | 'hour'>;
 
 function pairs<T>(items: T[]): [T, T][] {
   return items.flatMap((a, i) => items.slice(i + 1).map((b): [T, T] => [a, b]));

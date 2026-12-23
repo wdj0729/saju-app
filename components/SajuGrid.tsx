@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import type { Pillar } from '@/lib/saju-calculator';
 import type { Ohaeng } from '@/lib/saju-data';
+import { getPillarColumns, type Pillars } from '@/lib/chart-details';
 import { OHAENG_BAR } from '@/lib/constants';
 import { loadDetailsOpen, saveDetailsOpen } from '@/lib/chart-view';
 import { OHAENG_NAME, formatIlgan, readGanjiChar } from '@/lib/ganji-label';
@@ -10,10 +10,7 @@ import { getGanSipsin, getJiSipsin, SIPSIN_MEANING } from '@/lib/sipsin';
 import ChartDetails from './ChartDetails';
 
 interface SajuGridProps {
-  year: Pillar;
-  month: Pillar;
-  day: Pillar;
-  hour: Pillar | null;
+  pillars: Pillars;
   /** 글자 바로 아래에 보여줄 설명 */
   caption?: ReactNode;
 }
@@ -45,19 +42,15 @@ function EmptyCharacter() {
   );
 }
 
-export default function SajuGrid({ year, month, day, hour, caption }: SajuGridProps) {
+export default function SajuGrid({ pillars, caption }: SajuGridProps) {
+  const { day } = pillars;
   const [showGlossary, setShowGlossary] = useState(false);
   const [showDetails, setShowDetails] = useState(loadDetailsOpen);
-  const data = [
-    { label: '시', pillar: hour },
-    { label: '일', pillar: day },
-    { label: '월', pillar: month },
-    { label: '년', pillar: year },
-  ] as const;
+  const columns = getPillarColumns(pillars);
 
   const sipsins = [
     ...new Set(
-      data.flatMap(({ label, pillar }) =>
+      columns.flatMap(({ label, pillar }) =>
         pillar
           ? [
               ...(label === '일' ? [] : [getGanSipsin(day.gan, pillar.gan)]),
@@ -71,7 +64,7 @@ export default function SajuGrid({ year, month, day, hour, caption }: SajuGridPr
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-4 gap-2 w-full">
-        {data.map(({ label, pillar }) => (
+        {columns.map(({ label, pillar }) => (
           <div key={label} className="flex flex-col items-center gap-1">
             <span className="text-xs text-muted">{label}</span>
             {pillar ? (
@@ -139,7 +132,7 @@ export default function SajuGrid({ year, month, day, hour, caption }: SajuGridPr
         </dl>
       )}
 
-      {showDetails && <ChartDetails year={year} month={month} day={day} hour={hour} />}
+      {showDetails && <ChartDetails pillars={pillars} />}
     </div>
   );
 }

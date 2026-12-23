@@ -4,7 +4,7 @@ import { OHAENG_NAME } from './ganji-label';
 import { getOhaengRelationKey, type RelationKey } from './ohaeng-relations';
 import type { SajuResult } from './saju-calculator';
 import { GAN_OHAENG, type Ohaeng } from './saju-data';
-import { analyzeStructure } from './saju-structure';
+import type { SajuStructure } from './saju-structure';
 
 export interface SajuSummary {
   me: string;
@@ -44,11 +44,11 @@ const HELP_TIP: Record<Ohaeng, string> = {
 /** 만세력 아래에 보여줄 세 줄 요약. 명리학 용어 없이 쓴다. */
 export function getSajuSummary(
   saju: SajuResult,
+  { yongsin }: SajuStructure,
   daewoon: DaewoonResult,
   currentAge: number
 ): SajuSummary {
   const me = GAN_OHAENG[saju.ilgan];
-  const { yongsin } = analyzeStructure(saju);
   const current = daewoon.pillars.find((p) => p.startAge <= currentAge && currentAge <= p.endAge);
   return {
     me: ME_TEXT[saju.ilgan],
