@@ -14,6 +14,7 @@ import {
 import { loadSession } from '@/lib/session';
 import { loadProfiles } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
+import { sortProfiles } from '@/lib/profile-list';
 import { getPrefillA, clearPrefillA } from '@/lib/compatibility-prefill';
 import {
   emptyBirthForm,
@@ -44,7 +45,7 @@ export default function CompatibilityLoader() {
   useEffect(() => {
     if (isInitialized.current) return;
     isInitialized.current = true;
-    setProfiles(loadProfiles());
+    setProfiles(sortProfiles(loadProfiles()));
     const prefill = getPrefillA();
     if (prefill) {
       clearPrefillA();
@@ -100,6 +101,7 @@ export default function CompatibilityLoader() {
               onClick={() => onSelect(profileToBirthForm(profile))}
               className="bg-card-hover rounded-full px-3 min-h-10 text-xs text-primary"
             >
+              {profile.favorite && '★ '}
               {profile.name || '이름 없음'} · {formatIlgan(profile.ilgan)}
             </button>
           ))}

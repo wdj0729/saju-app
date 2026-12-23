@@ -7,13 +7,13 @@ import { calculateSaju } from '@/lib/saju-calculator';
 import { loadSession, saveSession, type SajuSession } from '@/lib/session';
 import { loadProfiles } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
+import { formatProfileSummary, sortProfiles } from '@/lib/profile-list';
 import {
   emptyBirthForm,
   profileToBirthForm,
   validateBirthForm,
   type BirthDraft,
 } from '@/lib/birth-form';
-import { formatIlgan } from '@/lib/ganji-label';
 import BackButton from '@/components/BackButton';
 import PersonInputFields from '@/components/PersonInputFields';
 
@@ -29,7 +29,7 @@ export default function SajuLoader() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setProfiles(loadProfiles());
+    setProfiles(sortProfiles(loadProfiles()));
     const session = loadSession();
     if (!session) return;
     setPrevious(session);
@@ -89,18 +89,12 @@ export default function SajuLoader() {
                   key={profile.id}
                   className="flex justify-between items-center bg-card-hover rounded-xl px-3 py-2"
                 >
-                  <div className="min-w-0 truncate">
-                    <span className="text-sm text-primary font-medium">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-primary font-medium">
+                      {profile.favorite && '★ '}
                       {profile.name || '이름 없음'}
-                    </span>
-                    <span className="text-xs text-muted ml-2">
-                      {profile.year}.{String(profile.month).padStart(2, '0')}.
-                      {String(profile.day).padStart(2, '0')}
-                      {' · '}
-                      {profile.isLunar ? (profile.isLeapMonth ? '음력 윤달' : '음력') : '양력'}
-                      {' · '}
-                      {formatIlgan(profile.ilgan)}
-                    </span>
+                    </p>
+                    <p className="truncate text-xs text-muted">{formatProfileSummary(profile)}</p>
                   </div>
                   <button
                     type="button"

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { reloadSession } from '@/hooks/useSessionOrRedirect';
-import { formatIlgan } from '@/lib/ganji-label';
 import { loadProfiles, profileToSessionInput } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
+import { formatProfileSummary, sortProfiles } from '@/lib/profile-list';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession } from '@/lib/session';
 
@@ -30,7 +30,7 @@ export default function SessionExpiredPage({
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   useEffect(() => {
-    setProfiles(loadProfiles());
+    setProfiles(sortProfiles(loadProfiles()));
     setMounted(true);
   }, []);
 
@@ -80,10 +80,11 @@ export default function SessionExpiredPage({
               </span>
               <div className="flex-1">
                 <p className={`text-sm font-semibold ${i === 0 ? 'text-white' : 'text-primary'}`}>
+                  {profile.favorite && '★ '}
                   {profile.name || '이름 없음'}
                 </p>
                 <p className={`text-xs ${i === 0 ? 'text-white/70' : 'text-muted'}`}>
-                  {formatIlgan(profile.ilgan)}
+                  {formatProfileSummary(profile)}
                 </p>
               </div>
               <span

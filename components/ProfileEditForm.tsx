@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import type { Profile } from '@/lib/profiles';
+import type { Profile, ProfilePatch } from '@/lib/profiles';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { profileToBirthForm, validateBirthForm, type BirthDraft } from '@/lib/birth-form';
 import PersonInputFields from './PersonInputFields';
 
 interface ProfileEditFormProps {
   profile: Profile;
-  onSave: (id: string, patch: Partial<Omit<Profile, 'id' | 'createdAt'>>) => void;
+  /** 저장하지 못하면 false */
+  onSave: (id: string, patch: ProfilePatch) => boolean;
   onCancel: () => void;
 }
 
@@ -21,7 +22,8 @@ export default function ProfileEditForm({ profile, onSave, onCancel }: ProfileEd
     setSaveError(error ?? '');
     if (!value) return;
     try {
-      onSave(profile.id, { ...value, ilgan: calculateSaju(value).ilgan });
+      const isSaved = onSave(profile.id, { ...value, ilgan: calculateSaju(value).ilgan });
+      if (!isSaved) setSaveError('저장하지 못했어요. 브라우저의 저장 공간을 확인해주세요.');
     } catch {
       setSaveError('입력한 날짜를 확인해주세요.');
     }
