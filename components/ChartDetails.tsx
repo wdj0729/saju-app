@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 import {
   getChartRelations,
   getGongmang,
+  getPillarColumns,
   getTwelveStage,
   RELATION_MEANING,
   STAGE_MEANING,
+  type Pillars,
 } from '@/lib/chart-details';
 import { OHAENG_TEXT } from '@/lib/constants';
 import { readGanjiChar } from '@/lib/ganji-label';
@@ -45,25 +47,14 @@ function Meanings({ items }: { items: { term: string; meaning: string }[] }) {
   );
 }
 
-interface ChartDetailsProps {
-  year: Pillar;
-  month: Pillar;
-  day: Pillar;
-  hour: Pillar | null;
-}
-
 /** 명리학을 아는 사람이 찾는 정보. 처음 보는 사람도 읽을 수 있게 뜻을 함께 적는다. */
-export default function ChartDetails({ year, month, day, hour }: ChartDetailsProps) {
+export default function ChartDetails({ pillars }: { pillars: Pillars }) {
+  const { day } = pillars;
   // 위의 만세력 표와 같은 순서로 놓아 세로로 이어 읽을 수 있게 한다.
-  const columns = [
-    { label: '시', pillar: hour },
-    { label: '일', pillar: day },
-    { label: '월', pillar: month },
-    { label: '년', pillar: year },
-  ];
+  const columns = getPillarColumns(pillars);
   const known = columns.flatMap(({ label, pillar }) => (pillar ? [{ label, pillar }] : []));
   const stages = [...new Set(known.map(({ pillar }) => getTwelveStage(day.gan, pillar.ji)))];
-  const relations = getChartRelations({ year, month, day, hour });
+  const relations = getChartRelations(pillars);
   const relationKinds = [...new Set(relations.map((r) => r.kind))];
   const gongmang = getGongmang(day);
   const emptyPlaces = known.filter(({ pillar }) => gongmang.includes(pillar.ji));

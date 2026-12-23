@@ -1,12 +1,18 @@
 import { calculateDaewoon } from '../daewoon';
 import { calculateSaju } from '../saju-calculator';
+import { analyzeStructure } from '../saju-structure';
 import { getSajuSummary } from '../saju-summary';
 
 // 甲戌 일주, 용신 목
 const input = { year: 1990, month: 3, day: 10, hour: 9, isLunar: false };
 const saju = calculateSaju(input);
 const summarize = (age: number) =>
-  getSajuSummary(saju, calculateDaewoon(input, 'F', saju.year, saju.month, age), age);
+  getSajuSummary(
+    saju,
+    analyzeStructure(saju),
+    calculateDaewoon(input, 'F', saju.year, saju.month, age),
+    age
+  );
 
 describe('세 줄 요약', () => {
   it('타고난 모습, 지금의 10년, 도움이 되는 것을 한 줄씩 알려준다', () => {

@@ -1,14 +1,9 @@
-import { GAN, JI } from './saju-data';
-import type { Ohaeng } from './saju-data';
+import { ganIndex, jiIndex } from './saju-data';
 import type { Pillar, SajuInput } from './saju-calculator';
 import { resolveBirth, indexToPillar } from './saju-calculator';
 import { getNextTerm, getPreviousTerm } from './solar-terms';
 
-export interface DaewoonPillar {
-  gan: string;
-  ji: string;
-  ganElement: Ohaeng;
-  jiElement: Ohaeng;
+export interface DaewoonPillar extends Pillar {
   startAge: number;
   endAge: number;
 }
@@ -27,16 +22,12 @@ function isForward(yearGan: string, gender: 'M' | 'F'): boolean {
 }
 
 function pillarToIndex(gan: string, ji: string): number {
-  const g = GAN.indexOf(gan as (typeof GAN)[number]);
-  const j = JI.indexOf(ji as (typeof JI)[number]);
+  const g = ganIndex(gan);
+  const j = jiIndex(ji);
   for (let i = 0; i < 60; i++) {
     if (i % 10 === g && i % 12 === j) return i;
   }
   throw new Error(`간지 인덱스 탐색 실패: ${gan}${ji}`);
-}
-
-function indexToDaewoonPillar(index: number, startAge: number): DaewoonPillar {
-  return { ...indexToPillar(index), startAge, endAge: startAge + 9 };
 }
 
 export function calcMadeAge(
@@ -73,7 +64,12 @@ export function calculateDaewoon(
   const step = forward ? 1 : -1;
   const pillars: DaewoonPillar[] = [];
   for (let i = 0; i < MIN_PILLARS || daewoonSu + i * 10 <= currentAge; i++) {
-    pillars.push(indexToDaewoonPillar(monthIndex + step * (i + 1), daewoonSu + i * 10));
+    const startAge = daewoonSu + i * 10;
+    pillars.push({
+      ...indexToPillar(monthIndex + step * (i + 1)),
+      startAge,
+      endAge: startAge + 9,
+    });
   }
 
   return { daewoonSu, direction: forward ? '순행' : '역행', pillars };

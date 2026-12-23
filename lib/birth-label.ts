@@ -6,6 +6,9 @@ import type { SajuSessionInput } from './session';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** 09:05 */
+export const formatClock = (hour: number, minute: number) => `${pad(hour)}:${pad(minute)}`;
+
 /** 1990.03.10 */
 function formatDate({ year, month, day }: YMD): string {
   return [year, pad(month), pad(day)].join('.');
@@ -19,7 +22,7 @@ function formatCalendar({ isLunar, isLeapMonth }: SajuInput): string {
 function formatTime({ hour, minute, place }: SajuInput): string {
   if (hour === null) return '시간 모름';
   if (minute !== null && minute !== undefined) {
-    return [`${pad(hour)}:${pad(minute)}`, place].filter(Boolean).join(' ');
+    return [formatClock(hour, minute), place].filter(Boolean).join(' ');
   }
   // 사시 (09:00 ~ 11:00) → 사시(09~11시)
   const label = SIJIN.find((s) => s.value === hour)?.label;

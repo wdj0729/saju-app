@@ -1,4 +1,4 @@
-import { GAN, GAN_OHAENG, JI, type Ohaeng } from './saju-data';
+import { GAN_OHAENG, ganIndex, jiIndex, type Ohaeng } from './saju-data';
 
 const GAN_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
 const JI_KO = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
@@ -14,10 +14,7 @@ export const OHAENG_NAME: Record<Ohaeng, string> = {
 
 /** 천간·지지 한 글자의 한글 음. 모르는 글자는 그대로 돌려준다. */
 export function readGanjiChar(char: string): string {
-  const gan = GAN.indexOf(char as (typeof GAN)[number]);
-  if (gan !== -1) return GAN_KO[gan];
-  const ji = JI.indexOf(char as (typeof JI)[number]);
-  return ji !== -1 ? JI_KO[ji] : char;
+  return GAN_KO[ganIndex(char)] ?? JI_KO[jiIndex(char)] ?? char;
 }
 
 /** 癸 → 계수(癸) */
