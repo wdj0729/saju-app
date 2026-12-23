@@ -2,8 +2,6 @@ import { calculateSaju, type SajuInput } from '../saju-calculator';
 import { calculateDaewoon } from '../daewoon';
 import { getKstDate, getSeoulOffsetMinutes } from '../kst';
 import { getLunarMonthDays, hasLeapMonth, lunarToSolar } from '../korean-lunar';
-import { getFortuneYear } from '../constants';
-import { makeBirthKey, parseBirth, parsePerson } from '../birth';
 
 function ganji(input: Partial<SajuInput> & { year: number; month: number; day: number }) {
   const r = calculateSaju({ hour: null, isLunar: false, ...input });
@@ -117,50 +115,5 @@ describe('대운수', () => {
 describe('한국 날짜', () => {
   it('서버가 UTC여도 한국 날짜를 쓴다', () => {
     expect(getKstDate(new Date('2026-01-01T15:30:00Z'))).toEqual({ year: 2026, month: 1, day: 2 });
-  });
-
-  it('흐름을 보는 해도 한국 시각 12월 1일부터 바뀐다', () => {
-    expect(getFortuneYear(new Date('2026-11-30T14:59:00Z'))).toBe(2026);
-    expect(getFortuneYear(new Date('2026-11-30T15:00:00Z'))).toBe(2027);
-  });
-});
-
-describe('parseBirth / parsePerson', () => {
-  const birth = { year: 1990, month: 5, day: 15, hour: 10, minute: 20, isLunar: false };
-
-  it('모르는 필드는 버린다', () => {
-    const parsed = parseBirth({ ...birth, pillars: '무시할 것', name: '홍길동' });
-    expect(parsed).not.toHaveProperty('pillars');
-    expect(parsed).not.toHaveProperty('name');
-  });
-
-  it.each([
-    ['연도', { year: 1899 }],
-    ['월', { month: 13 }],
-    ['시', { hour: 24 }],
-    ['분', { minute: 60 }],
-    ['정수가 아닌 값', { day: 1.5 }],
-    ['모르는 지역', { place: '화성' }],
-  ])('잘못된 %s → null', (_, patch) => {
-    expect(parseBirth({ ...birth, ...patch })).toBeNull();
-  });
-
-  it('존재하지 않는 날짜와 성별 누락 → null', () => {
-    expect(parsePerson({ birth: { ...birth, month: 2, day: 30 }, gender: 'M' })).toBeNull();
-    expect(parsePerson({ birth })).toBeNull();
-  });
-
-  it('결과를 바꾸는 입력이 다르면 키도 다르다', () => {
-    const base = parseBirth(birth)!;
-    const keys = [
-      makeBirthKey(base, 'M'),
-      makeBirthKey(base, 'F'),
-      makeBirthKey({ ...base, minute: 21 }, 'M'),
-      makeBirthKey({ ...base, place: '서울' }, 'M'),
-      makeBirthKey({ ...base, ziRule: 'zi' }, 'M'),
-      makeBirthKey({ ...base, isLunar: true }, 'M'),
-      makeBirthKey({ ...base, isLunar: true, isLeapMonth: true }, 'M'),
-    ];
-    expect(new Set(keys).size).toBe(keys.length);
   });
 });

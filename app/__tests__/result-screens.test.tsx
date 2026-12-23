@@ -227,6 +227,53 @@ describe('사주 결과', () => {
     expect(screen.getByRole('button', { name: /이번 달/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('AI 분석이 없다', () => {
+    open();
+    const { container } = render(<SajuResultContent />);
+    expect(container).not.toHaveTextContent(/AI|심층 분석/);
+    expect(screen.queryByRole('button', { name: /분석/ })).not.toBeInTheDocument();
+  });
+
+  const expectInOrder = (text: string | null, words: string[]) => {
+    const found = words.map((word) => text!.indexOf(word));
+    expect(found).not.toContain(-1);
+    expect(found).toEqual([...found].sort((a, b) => a - b));
+  };
+
+  it('만세력, 요약, 타고난 성격, 기운의 균형, 시간의 흐름 순서로 읽는다', () => {
+    open();
+    const { container } = render(<SajuResultContent />);
+    expectInOrder(container.textContent, [
+      '1990.03.10',
+      '타고난 나',
+      '타고난 기질',
+      '타고난 특징',
+      '내 기운의 균형',
+      '10년마다 바뀌는 큰 흐름',
+      '연도를 누르면',
+    ]);
+  });
+
+  it('요약의 세 줄도 아래 내용과 같은 순서다', () => {
+    open();
+    render(<SajuResultContent />);
+    const card = screen.getByRole('region', { name: '세 줄 요약' });
+    expectInOrder(card.textContent, ['타고난 나', '도움이 되는 것', '지금은']);
+  });
+
+  it('누구의 사주인지와 보정 안내는 자세히 보기를 펼쳐도 글자 바로 아래에 있다', () => {
+    open({ minute: 20, place: '서울' });
+    render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /자세히 보기/ }));
+    const chart = screen.getByRole('region', { name: '만세력' });
+    expectInOrder(chart.textContent, [
+      '1990.03.10',
+      '기준으로 계산했어요',
+      '글자 뜻 보기',
+      '지장간',
+    ]);
+  });
+
   it('저장, 질문, 궁합, 공유 기능이 없다', () => {
     open();
     render(<SajuResultContent />);

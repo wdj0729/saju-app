@@ -1,14 +1,4 @@
 import type { Ohaeng } from '@/lib/saju-data';
-import { getKstDate, type YMD } from '@/lib/kst';
-
-/** 한 해의 흐름을 말할 때 기준이 되는 해. 12월에는 며칠 남지 않은 올해 대신 다음 해를 본다. */
-export function getFocusYear({ year, month }: YMD): number {
-  return month === 12 ? year + 1 : year;
-}
-
-export function getFortuneYear(now: Date = new Date()): number {
-  return getFocusYear(getKstDate(now));
-}
 
 export const INPUT_CLASS =
   'w-full bg-card border border-border rounded-xl px-4 py-3 text-primary text-base appearance-none';

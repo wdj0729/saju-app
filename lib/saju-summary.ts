@@ -41,7 +41,7 @@ const HELP_TIP: Record<Ohaeng, string> = {
   수: '물가를 걷거나 조용히 쉬는 시간을 가져 보세요.',
 };
 
-/** 결과 맨 위에 보여줄 세 줄 요약. 명리학 용어 없이 쓰고 AI는 부르지 않는다. */
+/** 만세력 아래에 보여줄 세 줄 요약. 명리학 용어 없이 쓴다. */
 export function getSajuSummary(
   saju: SajuResult,
   daewoon: DaewoonResult,

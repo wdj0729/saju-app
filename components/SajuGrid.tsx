@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Pillar } from '@/lib/saju-calculator';
 import type { Ohaeng } from '@/lib/saju-data';
 import { OHAENG_BAR } from '@/lib/constants';
@@ -14,6 +14,8 @@ interface SajuGridProps {
   month: Pillar;
   day: Pillar;
   hour: Pillar | null;
+  /** 글자 바로 아래에 보여줄 설명 */
+  caption?: ReactNode;
 }
 
 /** 오행 색으로 채운 한 글자. 글자는 화면 바탕색으로 써서 두 화면에서 모두 또렷하다. */
@@ -30,7 +32,7 @@ function Character({ char, element }: { char: string; element: Ohaeng }) {
   );
 }
 
-function SajuGrid({ year, month, day, hour }: SajuGridProps) {
+export default function SajuGrid({ year, month, day, hour, caption }: SajuGridProps) {
   const [showGlossary, setShowGlossary] = useState(false);
   const [showDetails, setShowDetails] = useState(loadDetailsOpen);
   const data = [
@@ -80,6 +82,8 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
         ))}
       </div>
 
+      {caption && <div className="mt-2 flex flex-col gap-1.5">{caption}</div>}
+
       <div className="flex justify-center gap-2">
         <button
           type="button"
@@ -124,5 +128,3 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
     </div>
   );
 }
-
-export default memo(SajuGrid);

@@ -1,5 +1,3 @@
-import type { SajuInput } from './saju-calculator';
-import type { Gender } from './birth';
 import type { SajuSessionInput } from './session';
 import { getLunarMonthDays, hasLeapMonth } from './korean-lunar';
 
@@ -16,7 +14,7 @@ export interface BirthDraft extends Omit<BirthFormValue, 'year' | 'month' | 'day
   year: number | null;
   month: number | null;
   day: number | null;
-  gender: Gender | null;
+  gender: BirthFormValue['gender'] | null;
   /** 시각을 아직 고르지 않았을 때 펼쳐 둔 입력 방식 */
   timeMode?: TimeMode;
 }
@@ -90,10 +88,4 @@ export function inputToBirthForm(saved: SajuSessionInput): BirthFormValue {
     ziRule: saved.ziRule ?? 'midnight',
     gender: saved.gender,
   };
-}
-
-/** 이름·성별을 뺀 사주 계산용 입력. AI 요청에도 이것만 보낸다. */
-export function toSajuInput(value: SajuInput): SajuInput {
-  const { year, month, day, hour, minute, isLunar, isLeapMonth, place, ziRule } = value;
-  return { year, month, day, hour, minute, isLunar, isLeapMonth, place, ziRule };
 }

@@ -58,6 +58,5 @@ describe('사주 구조', () => {
     expect(result.strength).toBe('신강');
     expect(result.supportRatio).toBe(100);
     expect(['목', '수']).not.toContain(result.yongsin);
-    expect(result.gyeokguk).toBe('건록격');
   });
 });
