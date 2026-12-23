@@ -2,19 +2,21 @@
 
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { DaewoonResult } from '@/lib/daewoon';
-import type { Ohaeng } from '@/lib/saju-data';
+import type { SajuResult } from '@/lib/saju-calculator';
+import { GAN_OHAENG } from '@/lib/saju-data';
 import { getDaewoonInterpretation } from '@/lib/daewoon-text';
 import { OHAENG_TEXT } from '@/lib/constants';
 import { OHAENG_NAME, formatGanji, readGanjiChar } from '@/lib/ganji-label';
+import LuckYears from './LuckYears';
 
 interface DaewoonChartProps {
   result: DaewoonResult;
   currentAge: number;
-  ilganElement: Ohaeng;
+  saju: SajuResult;
   birthYear: number;
 }
 
-function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonChartProps) {
+function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps) {
   const { pillars, daewoonSu, direction } = result;
 
   const currentIdx = pillars.findIndex((p) => currentAge >= p.startAge && currentAge <= p.endAge);
@@ -32,7 +34,7 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
 
   const selected = pillars[selectedIdx];
   const interpretation = getDaewoonInterpretation(
-    ilganElement,
+    GAN_OHAENG[saju.ilgan],
     selected.ganElement,
     selected.jiElement
   );
@@ -150,6 +152,8 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
         </div>
         <p className="text-sm text-muted leading-relaxed mt-3">{interpretation.desc}</p>
       </div>
+
+      <LuckYears key={selectedIdx} saju={saju} startYear={birthYear + selected.startAge} />
     </div>
   );
 }

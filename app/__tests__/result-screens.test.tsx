@@ -79,6 +79,58 @@ describe('사주 결과', () => {
       'true'
     );
   });
+
+  it('고른 대운의 10년을 연도별로 보여주고 올해를 표시한다', () => {
+    open();
+    render(<SajuResultContent />);
+    const years = within(screen.getByRole('group', { name: '연도별 흐름' }));
+    expect(years.getAllByRole('button').map((b) => b.textContent?.slice(0, 4))).toEqual(
+      Array.from({ length: 10 }, (_, i) => String(2021 + i))
+    );
+    expect(years.getByRole('button', { name: /^2026년 병오.*올해/ })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /달별 흐름/ })).not.toBeInTheDocument();
+  });
+
+  it('연도를 누르면 열두 달이 펼쳐지고, 달을 누르면 그달의 설명이 나온다', () => {
+    open();
+    render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /^2026년/ }));
+    expect(screen.getByText(/해예요/)).toBeInTheDocument();
+    const months = within(screen.getByRole('group', { name: '2026년 달별 흐름' }));
+    expect(months.getAllByRole('button')).toHaveLength(12);
+    expect(months.getByRole('button', { pressed: true })).toHaveAccessibleName(
+      /^2026년 12월 7일부터 경자.*이번 달/
+    );
+
+    fireEvent.click(months.getByRole('button', { name: /^2026년 2월 4일부터 경인/ }));
+    expect(months.getByRole('button', { pressed: true })).toHaveAccessibleName(/경인/);
+    expect(screen.getByText(/달이에요/)).toBeInTheDocument();
+  });
+
+  it('다른 대운을 고르면 펼친 연도가 닫히고 그 대운의 연도로 바뀐다', () => {
+    open();
+    render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /^2026년/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^41~50세 대운/ }));
+    expect(screen.queryByRole('group', { name: /달별 흐름/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^2031년/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^2026년/ })).not.toBeInTheDocument();
+  });
+
+  it('바로가기를 누르면 그 자리로 옮겨 간다', () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.getAttribute('aria-label') ?? '');
+    };
+    open();
+    render(<SajuResultContent />);
+    const nav = within(screen.getByRole('navigation', { name: '결과 바로가기' }));
+    fireEvent.click(nav.getByRole('button', { name: '만세력' }));
+    fireEvent.click(nav.getByRole('button', { name: 'AI 풀이' }));
+    fireEvent.click(nav.getByRole('button', { name: '대운' }));
+    expect(scrolled).toEqual(['만세력', 'AI 풀이', '대운']);
+    expect(screen.getByRole('region', { name: '대운' })).toHaveFocus();
+  });
 });
 
 describe('운세', () => {

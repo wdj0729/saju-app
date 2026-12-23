@@ -26,7 +26,7 @@ function renderAt(age: number) {
     <DaewoonChart
       result={calculateDaewoon(input, 'M', saju.year, saju.month, age)}
       currentAge={age}
-      ilganElement="목"
+      saju={saju}
       birthYear={1945}
     />
   );
