@@ -16,6 +16,8 @@ export interface BirthTime {
 interface HourInputProps {
   value: BirthTime;
   onChange: (patch: Partial<BirthTime>) => void;
+  /** 지역에 따라 시주가 바뀔 때의 안내 */
+  placeHint?: string | null;
 }
 
 const MODES: { mode: TimeMode; label: string }[] = [
@@ -37,7 +39,7 @@ function getMode({ hour, minute, timeMode }: BirthTime): TimeMode {
   return minute === null || minute === undefined ? 'sijin' : 'exact';
 }
 
-export default function HourInput({ value, onChange }: HourInputProps) {
+export default function HourInput({ value, onChange, placeHint }: HourInputProps) {
   const mode = getMode(value);
   // 출생지 보정으로 0시대도 전날 밤 11시대가 될 수 있어 자시 전체에서 묻는다.
   const isNearMidnight = value.hour === 23 || (mode === 'exact' && value.hour === 0);
@@ -102,8 +104,11 @@ export default function HourInput({ value, onChange }: HourInputProps) {
               ))}
             </select>
           </label>
+          <p role="status" className="text-xs text-to leading-relaxed empty:hidden">
+            {placeHint}
+          </p>
           <p className="text-xs text-muted leading-relaxed">
-            지역을 고르면 실제 해의 위치에 맞춰 시각을 보정해요. 서울은 약 32분 늦춰져요. 서머타임은
+            지역을 고르면 실제 해의 위치에 맞춰 시각을 보정해요. 서울은 약 32분을 빼요. 서머타임은
             자동으로 반영돼요.
           </p>
         </>
