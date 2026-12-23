@@ -46,3 +46,9 @@ export function splitFollowUps(text: string): { answer: string; followUps: strin
     .slice(0, MAX_FOLLOW_UPS);
   return { answer: text.slice(0, start).trimEnd(), followUps };
 }
+
+/** 마지막 질문이 바로 앞 답변에서 추천한 질문인지 */
+export function isFollowUpQuestion(messages: ChatMessage[]): boolean {
+  const [answer, question] = messages.slice(-2);
+  return Boolean(question) && splitFollowUps(answer.content).followUps.includes(question.content);
+}
