@@ -12,7 +12,6 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1",
     "korean-lunar-calendar": "^0.4.0",
     "lunar-javascript": "^1.7.7",
     "next": "16.5.3",

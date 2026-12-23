@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import './globals.css';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
-import PrivacyAnalytics from '@/components/PrivacyAnalytics';
 import SiteFooter from '@/components/SiteFooter';
 import PageTransition from '@/components/PageTransition';
 import { getSiteUrl } from '@/lib/site-url';
@@ -66,7 +65,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <PageTransition>{children}</PageTransition>
           <SiteFooter />
         </div>
-        <PrivacyAnalytics />
       </body>
     </html>
   );
