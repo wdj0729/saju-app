@@ -76,7 +76,7 @@ describe('첫 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '새로 입력' }));
     expect(screen.getByLabelText('년도')).toHaveValue('');
     expect(window.location.search).toBe('');
-    expect(screen.getByRole('link', { name: /이어서 보기/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
 
@@ -116,14 +116,11 @@ describe('사주 입력', () => {
     expect(loadSession()?.input).toMatchObject({ gender: 'F', year: 1991, month: 3, day: 14 });
   });
 
-  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 비워 둔 채 결과로 돌아갈 길을 준다', () => {
+  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 보던 사주 없이 비워 둔다', () => {
     saveInput();
     const { unmount } = render(<SajuLoader />);
     expect(screen.getByLabelText('년도')).toHaveValue('');
-    expect(screen.getByRole('link', { name: /홍길동의 사주 이어서 보기/ })).toHaveAttribute(
-      'href',
-      '/saju/result'
-    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     unmount();
 
     window.history.replaceState(null, '', '/?edit=1');

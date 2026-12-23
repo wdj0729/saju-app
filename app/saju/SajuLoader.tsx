@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { loadSession, saveSession, type SajuSession } from '@/lib/session';
+import { loadSession, saveSession } from '@/lib/session';
 import {
   emptyBirthForm,
   inputToBirthForm,
@@ -17,19 +16,16 @@ import PersonInputFields from '@/components/PersonInputFields';
 export default function SajuLoader() {
   const router = useRouter();
   const [form, setForm] = useState<BirthDraft>(emptyBirthForm);
-  const [previous, setPrevious] = useState<SajuSession | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // ‘다시 입력하기’로 왔을 때만 채운다. 다른 사람을 볼 때는 빈 칸에서 시작한다.
+    if (new URLSearchParams(window.location.search).get('edit') !== '1') return;
     const session = loadSession();
     if (!session) return;
-    setPrevious(session);
-    // ‘다시 입력하기’로 왔을 때만 채운다. 다른 사람을 볼 때는 빈 칸에서 시작한다.
-    if (new URLSearchParams(window.location.search).get('edit') === '1') {
-      setIsEditing(true);
-      setForm(inputToBirthForm(session.input));
-    }
+    setIsEditing(true);
+    setForm(inputToBirthForm(session.input));
   }, []);
 
   function handleChange(next: BirthDraft) {
@@ -73,20 +69,6 @@ export default function SajuLoader() {
       </header>
 
       <div className="flex flex-col gap-5 px-4 py-6 flex-1">
-        {previous && !isEditing && (
-          <Link
-            href="/saju/result"
-            className="bg-card rounded-2xl px-4 min-h-12 flex items-center justify-between text-sm text-primary hover:bg-card-hover transition-colors"
-          >
-            <span className="truncate">
-              🔮 {previous.input.name ? `${previous.input.name}의 사주` : '보던 사주'} 이어서 보기
-            </span>
-            <span className="text-muted" aria-hidden="true">
-              →
-            </span>
-          </Link>
-        )}
-
         <PersonInputFields value={form} onChange={handleChange} />
 
         {error && (
