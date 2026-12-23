@@ -35,12 +35,16 @@ export async function setRedisAiCache(
 export async function streamAnthropicResponseWithRedisCache(
   params: MessageStreamParams,
   cacheKey: string,
-  ttlSeconds: number
+  ttlSeconds: number,
+  /** 캐시에 없을 때 모델을 부르기 전에 확인한다. 응답을 돌려주면 모델을 부르지 않는다. */
+  beforeGenerate?: () => Promise<Response | null>
 ): Promise<Response> {
   const cached = await getRedisAiCache(cacheKey);
   if (cached) {
     return new Response(cached, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
+  const blocked = await beforeGenerate?.();
+  if (blocked) return blocked;
   return streamAnthropicResponseWithCache(params, (text) =>
     setRedisAiCache(cacheKey, text, ttlSeconds)
   );

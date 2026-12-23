@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { MessageStreamParams } from '@anthropic-ai/sdk/resources/messages/messages';
 import { getKstDate, type YMD } from './kst';
-import { getRateLimitResponse } from './rate-limit';
+import { getAnalysisLimitResponse, getRateLimitResponse } from './rate-limit';
 import { makePromptCacheKey, streamAnthropicResponseWithRedisCache } from './redis-ai-cache';
 import { parseBody } from './stream-anthropic';
 
@@ -12,7 +12,7 @@ interface CachedAiRouteOptions<T> {
   build: (data: T, today: YMD) => MessageStreamParams;
 }
 
-/** 요청 제한 → 검증 → (캐시 또는 모델 호출) 순서를 공유하는 AI 라우트 */
+/** 분당 제한 → 검증 → 캐시 → (캐시에 없으면) 하루 제한 → 모델 호출 순서를 공유하는 AI 라우트 */
 export function createCachedAiRoute<T>({
   kind,
   ttlSeconds,
@@ -28,7 +28,8 @@ export function createCachedAiRoute<T>({
     return streamAnthropicResponseWithRedisCache(
       params,
       makePromptCacheKey(kind, params),
-      ttlSeconds
+      ttlSeconds,
+      () => getAnalysisLimitResponse(req)
     );
   };
 }
