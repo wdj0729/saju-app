@@ -6,8 +6,6 @@ import { calculateSaju } from '@/lib/saju-calculator';
 import { saveSession, type SajuSessionInput } from '@/lib/session';
 import { calcCompatibility, saveCompatSession, type CompatRelation } from '@/lib/compatibility';
 import CompatibilityResultContent from '../compatibility/result/CompatibilityResultContent';
-import FortuneCalendarContent from '../fortune/calendar/FortuneCalendarContent';
-import FortuneContent from '../fortune/FortuneContent';
 import SajuResultContent from '../saju/result/SajuResultContent';
 
 const push = jest.fn();
@@ -220,6 +218,14 @@ describe('사주 결과', () => {
     expect(screen.getByRole('button', { name: /이번 달/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('아래에서 궁합으로 갈 수 있고 운세 버튼은 없다', () => {
+    open();
+    render(<SajuResultContent />);
+    expect(screen.queryByRole('button', { name: /신년운세|오늘 운세/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /이 사주로 궁합 보기/ }));
+    expect(push).toHaveBeenCalledWith('/compatibility');
+  });
+
   it('바로가기를 누르면 그 자리로 옮겨 간다', () => {
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function () {
@@ -233,42 +239,6 @@ describe('사주 결과', () => {
     fireEvent.click(nav.getByRole('button', { name: '대운' }));
     expect(scrolled).toEqual(['만세력', 'AI 풀이', '대운']);
     expect(screen.getByRole('region', { name: '대운' })).toHaveFocus();
-  });
-});
-
-describe('운세', () => {
-  it('오늘과 이달만 보여주고, 한 해 운세는 신년운세로 보낸다', () => {
-    open();
-    render(<FortuneContent />);
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['오늘', '이달']);
-
-    fireEvent.click(screen.getByRole('button', { name: /2027 신년운세/ }));
-    expect(push).toHaveBeenCalledWith('/fortune/yearly');
-  });
-
-  it('30일 운세 캘린더로 갈 수 있다', () => {
-    open();
-    render(<FortuneContent />);
-    fireEvent.click(screen.getByRole('button', { name: /30일 캘린더/ }));
-    expect(push).toHaveBeenCalledWith('/fortune/calendar');
-  });
-});
-
-describe('30일 운세 캘린더', () => {
-  it('오늘을 먼저 보여주고, 날짜를 누르면 그날의 할 일로 바뀐다', () => {
-    open();
-    render(<FortuneCalendarContent />);
-    expect(screen.getAllByRole('button', { name: /월 \d+일 .요일/ })).toHaveLength(30);
-    const detail = screen.getByRole('region', { name: '고른 날의 운세' });
-    expect(detail).toHaveTextContent('12월 23일 수요일');
-    expect(detail).toHaveTextContent('65점');
-    expect(detail).toHaveTextContent('약속 시간 지키기');
-
-    const newYear = screen.getByRole('button', { name: /^1월 1일 금요일/ });
-    fireEvent.click(newYear);
-    expect(newYear).toHaveAttribute('aria-pressed', 'true');
-    expect(detail).toHaveTextContent('1월 1일 금요일');
-    expect(detail).not.toHaveTextContent('12월 23일');
   });
 });
 

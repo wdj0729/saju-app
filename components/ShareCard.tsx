@@ -27,16 +27,7 @@ type CompatibilityCardProps = {
   summary: string;
 };
 
-type FortuneCardProps = {
-  type: 'fortune';
-  name: string;
-  ilgan: string;
-  period: string;
-  summary: string;
-  date: string;
-};
-
-export type ShareCardProps = SajuCardProps | CompatibilityCardProps | FortuneCardProps;
+export type ShareCardProps = SajuCardProps | CompatibilityCardProps;
 
 const CARD: React.CSSProperties = {
   width: 320,
@@ -268,47 +259,11 @@ function CompatibilityInner({
   );
 }
 
-function FortuneInner({ name, ilgan, period, summary, date }: FortuneCardProps) {
-  return (
-    <>
-      <div style={{ fontSize: 28, marginBottom: 8 }}>💫</div>
-      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
-        {name ? `${name}의 ${period} 운세` : `${period} 운세`}
-      </div>
-      <div style={{ fontSize: 11, color: '#9090a8', marginBottom: 4 }}>{formatIlgan(ilgan)}</div>
-      <div style={{ fontSize: 10, color: '#9090a8', marginBottom: 20 }}>{date}</div>
-      <div
-        style={{
-          background: '#32324a',
-          borderRadius: 10,
-          padding: 16,
-          fontSize: 12,
-          lineHeight: 1.8,
-          color: '#c8c8e0',
-          textAlign: 'center',
-          width: '100%',
-          boxSizing: 'border-box',
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {summary.length > 120 ? summary.slice(0, 120) + '…' : summary}
-      </div>
-      <div style={{ marginTop: 16 }}>
-        <Badge />
-      </div>
-    </>
-  );
-}
-
 const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>((props, ref) => (
   <div aria-hidden="true" style={{ position: 'fixed', left: -9999, top: 0 }}>
     <div ref={ref} style={CARD}>
       {props.type === 'saju' && <SajuInner {...props} />}
       {props.type === 'compatibility' && <CompatibilityInner {...props} />}
-      {props.type === 'fortune' && <FortuneInner {...props} />}
     </div>
   </div>
 ));

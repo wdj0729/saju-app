@@ -24,7 +24,7 @@ beforeEach(() => {
 it.each([
   ['사주 입력', <SajuLoader key="s" />],
   ['궁합 입력', <CompatibilityLoader key="c" />],
-  ['운세 볼 사람 고르기', <SessionExpiredPage key="e" redirectPath="/saju" />],
+  ['사주 볼 사람 고르기', <SessionExpiredPage key="e" redirectPath="/" />],
 ])('%s 화면도 즐겨찾기한 사람을 먼저 보여준다', (_, page) => {
   render(page);
   const [favorite] = screen.getAllByText(/즐겨찾기/);

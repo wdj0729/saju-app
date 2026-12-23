@@ -1,37 +1,6 @@
 import type { Ohaeng } from '@/lib/saju-data';
 import { getKstDate, type YMD } from '@/lib/kst';
 
-const STEMS_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'] as const;
-const BRANCHES_KO = [
-  '자',
-  '축',
-  '인',
-  '묘',
-  '진',
-  '사',
-  '오',
-  '미',
-  '신',
-  '유',
-  '술',
-  '해',
-] as const;
-const STEMS_HAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'] as const;
-const BRANCHES_HAN = [
-  '子',
-  '丑',
-  '寅',
-  '卯',
-  '辰',
-  '巳',
-  '午',
-  '未',
-  '申',
-  '酉',
-  '戌',
-  '亥',
-] as const;
-
 /** 한 해의 흐름을 말할 때 기준이 되는 해. 12월에는 며칠 남지 않은 올해 대신 다음 해를 본다. */
 export function getFocusYear({ year, month }: YMD): number {
   return month === 12 ? year + 1 : year;
@@ -39,15 +8,6 @@ export function getFocusYear({ year, month }: YMD): number {
 
 export function getFortuneYear(now: Date = new Date()): number {
   return getFocusYear(getKstDate(now));
-}
-
-export function getFortuneGanjee(year: number): string {
-  const offset = (((year - 1984) % 60) + 60) % 60;
-  const stem = STEMS_KO[offset % 10];
-  const branch = BRANCHES_KO[offset % 12];
-  const stemHan = STEMS_HAN[offset % 10];
-  const branchHan = BRANCHES_HAN[offset % 12];
-  return `${stem}${branch}년(${stemHan}${branchHan}年)`;
 }
 
 export const INPUT_CLASS =

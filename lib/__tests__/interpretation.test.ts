@@ -1,8 +1,6 @@
-import { calculateSaju } from '../saju-calculator';
 import { getBranchRelation, getStemRelation } from '../branch-relations';
 import { getGanSipsin, getJiSipsin } from '../sipsin';
 import { analyzeStructure } from '../saju-structure';
-import { getPeriodFortune } from '../period-fortune';
 import { GAN, JI } from '../saju-data';
 
 describe('십성', () => {
@@ -61,16 +59,5 @@ describe('사주 구조', () => {
     expect(result.supportRatio).toBe(100);
     expect(['목', '수']).not.toContain(result.yongsin);
     expect(result.gyeokguk).toBe('건록격');
-  });
-});
-
-describe('기간별 운세', () => {
-  const saju = calculateSaju({ year: 1990, month: 5, day: 15, hour: 10, isLunar: false });
-
-  it('이달 운세가 실제로 시기에 따라 바뀐다', () => {
-    const at = (year: number, month: number) => ({ year, month, day: 20 });
-    expect(getPeriodFortune(saju, '이달', at(2026, 5)).summary).not.toBe(
-      getPeriodFortune(saju, '이달', at(2026, 6)).summary
-    );
   });
 });

@@ -12,7 +12,7 @@ export default function NotFound() {
         href="/"
         className="px-6 py-2.5 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
       >
-        홈으로
+        처음으로
       </Link>
     </main>
   );

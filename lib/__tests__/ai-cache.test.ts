@@ -5,13 +5,13 @@ setupStorageMock('localStorage');
 
 describe('makeAiCacheKey', () => {
   it('종류와 구성 요소로 키 생성', () => {
-    expect(makeAiCacheKey('monthly', '1990-6-15-x-S-M', 2026, 6)).toBe(
-      'saju-ai-cache:v3:monthly:1990-6-15-x-S-M:2026:6'
+    expect(makeAiCacheKey('saju', '1990-6-15-x-S-M', 2026)).toBe(
+      'saju-ai-cache:v3:saju:1990-6-15-x-S-M:2026'
     );
   });
 
   it('종류가 다르면 다른 키', () => {
-    expect(makeAiCacheKey('saju', 'a')).not.toBe(makeAiCacheKey('daily', 'a'));
+    expect(makeAiCacheKey('saju', 'a')).not.toBe(makeAiCacheKey('compat', 'a'));
   });
 });
 
