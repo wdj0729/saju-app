@@ -10,7 +10,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      id-token: write
 
     steps:
       - name: Checkout code
@@ -28,13 +27,19 @@ jobs:
         run: npm ci
 
       - name: Run Claude Code Review
-        uses: anthropics/claude-code-action@beta
+        uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          model: claude-sonnet-4-5
-          allowed_tools: 'Bash,Read,Write,Edit,Glob,Grep'
-          direct_prompt: |
-            /code-review --comment
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          track_progress: true
+          claude_args: |
+            --model claude-sonnet-5-6
+            --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(git diff:*),Bash(git log:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npm run format:check:*),Bash(npm test:*)"
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request for correctness bugs. Report only problems you have confirmed by reading the surrounding code, as inline comments on the affected lines, and summarize them in the PR comment. If there are none, say so. Write in Korean.
 
             After writing the code review, run the following quality checks using the Bash tool and append the results to the PR comment:
 
