@@ -15,6 +15,8 @@ type SajuCardProps = {
 
 type CompatibilityCardProps = {
   type: 'compatibility';
+  /** 두 사람 사이에 넣는 그림 */
+  emoji: string;
   nameA: string;
   nameB: string;
   ilganA: string;
@@ -134,6 +136,7 @@ function SajuInner({ name, ilgan, pillars, ohaeng }: SajuCardProps) {
 }
 
 function CompatibilityInner({
+  emoji,
   nameA,
   nameB,
   ilganA,
@@ -194,7 +197,7 @@ function CompatibilityInner({
           <div style={{ fontSize: 10, color: '#9090a8', marginTop: 2 }}>{formatIlgan(ilganA)}</div>
         </div>
 
-        <div style={{ fontSize: 22 }}>💞</div>
+        <div style={{ fontSize: 22 }}>{emoji}</div>
 
         <div
           style={{

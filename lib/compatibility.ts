@@ -5,6 +5,21 @@ import { getBranchRelation, getStemRelation, type BranchRelation } from './branc
 import type { SajuInput } from './saju-calculator';
 import { createSessionStore } from './session-store';
 
+export type CompatRelation = 'lover' | 'friend' | 'coworker';
+
+export const COMPAT_RELATIONS: Record<
+  CompatRelation,
+  { label: string; title: string; emoji: string; symbol: string }
+> = {
+  lover: { label: '연인·부부', title: '연인 궁합', emoji: '💞', symbol: '♡' },
+  friend: { label: '친구', title: '친구 궁합', emoji: '🤝', symbol: '·' },
+  coworker: { label: '동료', title: '동료 궁합', emoji: '💼', symbol: '·' },
+};
+
+export function isCompatRelation(v: unknown): v is CompatRelation {
+  return typeof v === 'string' && Object.hasOwn(COMPAT_RELATIONS, v);
+}
+
 export interface CompatibilityFactor {
   label: string;
   detail: string;
@@ -31,6 +46,8 @@ export interface CompatibilitySession {
   personA: CompatibilityPerson;
   personB: CompatibilityPerson;
   compatibility: CompatibilityResult;
+  /** 관계를 고르기 전에 저장된 결과에는 없으며, 연인으로 본다. */
+  relation?: CompatRelation;
 }
 
 const OHAENG_LIST: Ohaeng[] = ['목', '화', '토', '금', '수'];
@@ -46,7 +63,10 @@ function isSanggeuk(x: Ohaeng, y: Ohaeng): boolean {
   return SANGGEUK.has(`${x}-${y}`);
 }
 
-const GRADE_INFO: Record<'최상' | '상' | '중' | '하', { label: string; summary: string }> = {
+type Grade = CompatibilityResult['grade'];
+type GradeInfo = Record<Grade, { label: string; summary: string }>;
+
+const LOVER_GRADE: GradeInfo = {
   최상: {
     label: '천생연분',
     summary:
@@ -66,6 +86,54 @@ const GRADE_INFO: Record<'최상' | '상' | '중' | '하', { label: string; summ
     label: '주의 필요',
     summary:
       '두 사람은 기운이 부딪히는 부분이 있어요. 서로의 차이를 인정하고 이해하는 노력이 특히 중요해요. 서로를 존중하는 마음을 바탕으로 관계를 만들어가면 극복할 수 있어요.',
+  },
+};
+
+const GRADE_INFO: Record<CompatRelation, GradeInfo> = {
+  lover: LOVER_GRADE,
+  friend: {
+    최상: {
+      label: '평생 친구',
+      summary:
+        '함께 있으면 편하고 서로에게 힘이 되는 사이예요. 오래 못 봐도 금세 어제 본 것처럼 이야기할 수 있어요. 고마운 마음을 가끔 말로 전하면 우정이 더 깊어져요.',
+    },
+    상: {
+      label: '든든한 친구',
+      summary:
+        '서로의 부족한 점을 자연스럽게 채워주는 사이예요. 새로운 일을 같이 해보면 더 가까워져요. 약속을 먼저 잡아보세요.',
+    },
+    중: {
+      label: '무난한 친구',
+      summary:
+        '맞는 점과 다른 점이 골고루 있는 사이예요. 다른 점을 재미로 받아들이면 오래 갈 수 있어요. 서로 편한 만남의 횟수를 찾아보세요.',
+    },
+    하: {
+      label: '다름을 배우는 친구',
+      summary:
+        '생각과 속도가 달라 가끔 부딪힐 수 있어요. 적당한 거리를 지키면 오히려 배울 점이 많은 사이예요. 서운한 일은 쌓아두지 말고 가볍게 말해보세요.',
+    },
+  },
+  coworker: {
+    최상: {
+      label: '환상의 팀',
+      summary:
+        '손발이 잘 맞아 함께할수록 성과가 커지는 사이예요. 중요한 일을 같이 맡아보세요. 잘한 일을 서로 알아봐 주면 팀워크가 오래가요.',
+    },
+    상: {
+      label: '믿을 만한 동료',
+      summary:
+        '서로의 빈틈을 채워주며 함께 성장하는 사이예요. 잘하는 일을 기준으로 역할을 나누면 일이 더 빨라져요.',
+    },
+    중: {
+      label: '맞춰가는 동료',
+      summary:
+        '잘 맞는 부분과 조율할 부분이 함께 있는 사이예요. 일을 시작하기 전에 목표와 마감을 먼저 맞추면 훨씬 수월해요.',
+    },
+    하: {
+      label: '조율이 필요한 동료',
+      summary:
+        '일하는 방식이 달라 오해가 생기기 쉬워요. 역할과 책임을 글로 정해두면 부딪힐 일이 줄어요. 다른 시각을 가진 검토자로 삼아보세요.',
+    },
   },
 };
 
@@ -89,12 +157,21 @@ export const loadCompatSession = compatStore.load;
 
 const BASE_SCORE = 60;
 
-/** 일간(나를 뜻하는 글자)끼리의 관계: 성격과 끌림 */
-function scoreStems(a: string, b: string): CompatibilityFactor {
-  const label = '성격과 끌림';
+const STEM_TEXT: Record<CompatRelation, { label: string; hap: string }> = {
+  lover: {
+    label: '성격과 끌림',
+    hap: '서로 자연스럽게 끌리고 부족한 면을 채워주는 짝이에요.',
+  },
+  friend: { label: '성격과 대화', hap: '말이 잘 통하고 서로 부족한 면을 채워주는 사이예요.' },
+  coworker: { label: '생각하는 방식', hap: '생각이 잘 통하고 서로의 빈틈을 채워주는 사이예요.' },
+};
+
+/** 일간(나를 뜻하는 글자)끼리의 관계 */
+function scoreStems(a: string, b: string, relation: CompatRelation): CompatibilityFactor {
+  const { label, hap } = STEM_TEXT[relation];
   const special = getStemRelation(a, b);
   if (special === '천간합') {
-    return { label, delta: 15, detail: '서로 자연스럽게 끌리고 부족한 면을 채워주는 짝이에요.' };
+    return { label, delta: 15, detail: hap };
   }
   if (special === '천간충') {
     return { label, delta: -8, detail: '생각하는 방식이 정반대라 부딪히기도, 배우기도 해요.' };
@@ -119,12 +196,30 @@ const DAY_BRANCH_SCORE: Record<BranchRelation, { delta: number; detail: string }
   해: { delta: -6, detail: '작은 오해가 쌓이지 않게 바로바로 푸는 게 좋아요.' },
 };
 
-/** 일지(배우자 자리)끼리의 관계: 생활 궁합 */
-function scoreDayBranches(a: string, b: string): CompatibilityFactor {
-  const label = '생활 궁합';
-  const relation = getBranchRelation(a, b);
-  if (relation) return { label, ...DAY_BRANCH_SCORE[relation] };
-  if (a === b) return { label, delta: 4, detail: '생활 방식이 닮아 금세 익숙해지는 사이예요.' };
+const COWORKER_BRANCH_TEXT: Record<BranchRelation, string> = {
+  육합: '일하는 속도와 호흡이 잘 맞아요.',
+  삼합: '같은 목표를 향해 힘을 모으기 좋은 사이예요.',
+  충: '일하는 방식이 많이 달라 순서와 기준을 먼저 맞추는 게 좋아요.',
+  형: '바쁠수록 사소한 일로 예민해질 수 있어요.',
+  원진: '이유 없이 불편할 때가 있어 진행 상황을 자주 나누는 게 좋아요.',
+  해: '작은 오해가 쌓이지 않게 바로바로 확인하는 게 좋아요.',
+};
+
+/** 일지(가까운 관계를 보는 자리)끼리의 관계: 함께 지내거나 일할 때의 호흡 */
+function scoreDayBranches(a: string, b: string, relation: CompatRelation): CompatibilityFactor {
+  const isWork = relation === 'coworker';
+  const label = { lover: '생활 궁합', friend: '함께 있을 때', coworker: '일하는 호흡' }[relation];
+  const branch = getBranchRelation(a, b);
+  if (branch) {
+    const { delta, detail } = DAY_BRANCH_SCORE[branch];
+    return { label, delta, detail: isWork ? COWORKER_BRANCH_TEXT[branch] : detail };
+  }
+  if (a === b) {
+    const detail = isWork
+      ? '일하는 방식이 닮아 금세 손발이 맞는 사이예요.'
+      : '생활 방식이 닮아 금세 익숙해지는 사이예요.';
+    return { label, delta: 4, detail };
+  }
   return { label, delta: 0, detail: '특별히 부딪히는 부분 없이 무난하게 맞춰갈 수 있어요.' };
 }
 
@@ -170,20 +265,24 @@ function scoreOhaeng(
   return { label: '기운의 균형', delta, detail };
 }
 
-export function calcCompatibility(a: SajuResult, b: SajuResult): CompatibilityResult {
+/** 점수는 관계와 상관없이 같고, 설명만 관계에 맞게 바뀐다. */
+export function calcCompatibility(
+  a: SajuResult,
+  b: SajuResult,
+  relation: CompatRelation = 'lover'
+): CompatibilityResult {
   const factors = [
-    scoreStems(a.ilgan, b.ilgan),
-    scoreDayBranches(a.day.ji, b.day.ji),
+    scoreStems(a.ilgan, b.ilgan, relation),
+    scoreDayBranches(a.day.ji, b.day.ji, relation),
     scoreYearBranches(a.year.ji, b.year.ji),
     scoreOhaeng(a.ohaeng, b.ohaeng),
   ];
   const total = factors.reduce((sum, f) => sum + f.delta, BASE_SCORE);
   const score = Math.min(100, Math.max(0, total));
 
-  const grade: '최상' | '상' | '중' | '하' =
-    score >= 85 ? '최상' : score >= 70 ? '상' : score >= 50 ? '중' : '하';
+  const grade: Grade = score >= 85 ? '최상' : score >= 70 ? '상' : score >= 50 ? '중' : '하';
 
-  const { label: gradeLabel, summary } = GRADE_INFO[grade];
+  const { label: gradeLabel, summary } = GRADE_INFO[relation][grade];
 
   return {
     score,
