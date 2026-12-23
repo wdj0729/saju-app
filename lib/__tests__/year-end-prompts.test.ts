@@ -1,4 +1,4 @@
-import { buildChatPrompt, buildSajuPrompt } from '../ai-prompts';
+import { buildChatPrompt, buildDailyPrompt, buildSajuPrompt } from '../ai-prompts';
 import { parsePerson } from '../birth';
 
 const person = parsePerson({
@@ -39,5 +39,8 @@ describe('연말 프롬프트', () => {
     expect(ask(1, 10)).toContain('내년(2028년)의 연주: 戊申');
     expect(ask(2, 10)).toContain('올해의 연주: 丁未');
     expect(ask(2, 10)).not.toContain('입춘부터 시작되는');
+
+    const daily = buildDailyPrompt(person, { year: 2027, month: 1, day: 10 });
+    expect(daily.messages[0].content).toContain('입춘부터 시작되는 2027년의 연주: 丁未');
   });
 });
