@@ -47,6 +47,37 @@ describe('사주 결과', () => {
     expect(within(card).getByText(/나무의 기운/)).toBeInTheDocument();
   });
 
+  it('만세력 자세히 보기는 접혀 있고, 펼치면 전문 정보와 설명이 나온다', () => {
+    open();
+    render(<SajuResultContent />);
+    const chart = within(screen.getByRole('region', { name: '만세력' }));
+    const toggle = chart.getByRole('button', { name: /자세히 보기/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(chart.queryByText('지장간')).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    for (const title of ['지장간', '12운성', '합·충', '공망'])
+      expect(chart.getByRole('heading', { name: title })).toBeInTheDocument();
+    // 甲 일간: 午 사, 卯 제왕, 戌 양, 巳 병
+    const stages = chart.getByRole('list', { name: '12운성' });
+    expect(
+      within(stages)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['시병', '일양', '월제왕', '년사']);
+    expect(chart.getByText(/월지 묘\(卯\) · 일지 술\(戌\)/)).toBeInTheDocument();
+    expect(chart.getByText(/신\(申\)·유\(酉\)/)).toHaveTextContent('내 사주에는 없어요');
+    expect(chart.getByText(/기\(己\)를 넣어/)).toBeInTheDocument();
+  });
+
+  it('태어난 시를 몰라도 만세력을 자세히 볼 수 있다', () => {
+    open({ hour: null });
+    render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /자세히 보기/ }));
+    const stages = screen.getByRole('list', { name: '12운성' });
+    expect(within(stages).getAllByRole('listitem')[0]).toHaveTextContent('시모름');
+  });
+
   it('오행 분포와 도움이 되는 기운을 한 카드에서 보여주고, 생활 조언은 펼쳐야 보인다', () => {
     open();
     render(<SajuResultContent />);

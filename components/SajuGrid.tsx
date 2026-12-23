@@ -6,6 +6,7 @@ import type { Ohaeng } from '@/lib/saju-data';
 import { OHAENG_TEXT } from '@/lib/constants';
 import { OHAENG_NAME, formatIlgan, readGanjiChar } from '@/lib/ganji-label';
 import { getGanSipsin, getJiSipsin, SIPSIN_MEANING } from '@/lib/sipsin';
+import ChartDetails from './ChartDetails';
 
 interface SajuGridProps {
   year: Pillar;
@@ -37,6 +38,7 @@ function Character({ char, element }: { char: string; element: Ohaeng }) {
 
 function SajuGrid({ year, month, day, hour }: SajuGridProps) {
   const [showGlossary, setShowGlossary] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const data = [
     { label: '시', pillar: hour },
     { label: '일', pillar: day },
@@ -88,14 +90,24 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowGlossary((prev) => !prev)}
-        aria-expanded={showGlossary}
-        className="self-center min-h-11 px-3 text-xs text-muted hover:text-primary transition-colors"
-      >
-        글자 뜻 보기 <span aria-hidden="true">{showGlossary ? '∧' : '∨'}</span>
-      </button>
+      <div className="flex justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowGlossary((prev) => !prev)}
+          aria-expanded={showGlossary}
+          className="min-h-11 px-3 text-xs text-muted hover:text-primary transition-colors"
+        >
+          글자 뜻 보기 <span aria-hidden="true">{showGlossary ? '∧' : '∨'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowDetails((prev) => !prev)}
+          aria-expanded={showDetails}
+          className="min-h-11 px-3 text-xs text-muted hover:text-primary transition-colors"
+        >
+          자세히 보기 <span aria-hidden="true">{showDetails ? '∧' : '∨'}</span>
+        </button>
+      </div>
 
       {showGlossary && (
         <dl className="bg-card rounded-2xl p-4 flex flex-col gap-2.5 text-sm leading-relaxed">
@@ -114,6 +126,8 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
           ))}
         </dl>
       )}
+
+      {showDetails && <ChartDetails year={year} month={month} day={day} hour={hour} />}
     </div>
   );
 }
