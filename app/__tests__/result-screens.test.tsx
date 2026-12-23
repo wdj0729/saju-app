@@ -273,15 +273,14 @@ describe('30일 운세 캘린더', () => {
 });
 
 describe('궁합 결과', () => {
-  const openCompat = (relation?: CompatRelation) => {
-    const [a, b] = [input, { ...input, name: '김철수', gender: 'M' as const, year: 1988 }].map(
-      (person) => ({
-        name: person.name,
-        gender: person.gender,
-        input: person,
-        result: calculateSaju(person),
-      })
-    );
+  const openCompat = (relation?: CompatRelation, patchB: Partial<SajuSessionInput> = {}) => {
+    const personB = { ...input, name: '김철수', gender: 'M' as const, year: 1988, ...patchB };
+    const [a, b] = [input, personB].map((person) => ({
+      name: person.name,
+      gender: person.gender,
+      input: person,
+      result: calculateSaju(person),
+    }));
     saveCompatSession({
       personA: a,
       personB: b,
@@ -296,6 +295,43 @@ describe('궁합 결과', () => {
     fireEvent.click(screen.getByRole('button', { name: 'AI 궁합 분석 요청하기' }));
     return JSON.parse(fetchMock.mock.calls[0][1].body);
   };
+
+  it('점수 아래에 두 사람의 사주와 생년월일을 나란히 보여준다', () => {
+    openCompat('lover', { hour: null });
+    const charts = within(screen.getByRole('region', { name: '두 사람의 사주' }));
+    const mine = charts.getByRole('group', { name: '홍길동의 사주' });
+    expect(mine).toHaveTextContent('1990.03.10 양력');
+    expect(mine).toHaveTextContent('사시(09~11시) · 여 · 만 36세');
+    // 시·일·월·년: 己巳 甲戌 己卯 庚午
+    expect(
+      within(mine)
+        .getAllByText(/^[\u4e00-\u9fff]$/)
+        .map((e) => e.textContent)
+        .join('')
+    ).toBe('己甲己庚巳戌卯午');
+    expect(within(mine).getByText('甲').parentElement).toHaveClass('bg-mok');
+
+    const other = charts.getByRole('group', { name: '김철수의 사주' });
+    expect(other).toHaveTextContent('1988.03.10 양력');
+    expect(other).toHaveTextContent('시간 모름 · 남 · 만 38세');
+    expect(within(other).getAllByText(/^[\u4e00-\u9fff]$/)).toHaveLength(6);
+    expect(within(other).getByText('모름')).toBeInTheDocument();
+  });
+
+  it('생년월일이 없는 예전 궁합 결과도 여덟 글자는 보여준다', () => {
+    const result = calculateSaju(input);
+    const person = { name: '', gender: 'F' as const, result };
+    saveCompatSession({
+      personA: person,
+      personB: person,
+      compatibility: calcCompatibility(result, result),
+    });
+    render(<CompatibilityResultContent />);
+    const mine = screen.getByRole('group', { name: '나의 사주' });
+    expect(within(mine).getByText('甲')).toBeInTheDocument();
+    expect(mine).not.toHaveTextContent('양력');
+    expect(screen.getByRole('group', { name: '상대의 사주' })).toBeInTheDocument();
+  });
 
   it('친구 궁합은 하트 없이 보여주고 관계를 AI에 보낸다', () => {
     openCompat('friend');

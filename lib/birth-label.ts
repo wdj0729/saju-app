@@ -26,17 +26,22 @@ function formatTime({ hour, minute, place }: SajuInput): string {
   return label ? label.replace(/ \((\d+):00 ~ (\d+):00\)/, '($1~$2시)') : `${hour}시`;
 }
 
-/** 1990.03.10 양력 · 사시(09~11시) · 여 · 만 36세. 예전 결과에는 양력으로 환산한 생일이 없다. */
-export function formatBirth(input: SajuSessionInput, solar: YMD | undefined): string {
+type BirthInfo = SajuInput & Pick<SajuSessionInput, 'gender'>;
+
+/** 생년월일, 시각, 성별, 나이. 예전 결과에는 양력으로 환산한 생일이 없다. */
+export function getBirthParts(input: BirthInfo, solar: YMD | undefined): string[] {
   const birthday = input.isLunar ? solar : input;
+  // 괄호 안에서는 줄이 바뀌지 않게 한다.
+  const converted = input.isLunar && solar ? ` (양력\u00a0${formatDate(solar)})` : '';
   return [
-    `${formatDate(input)} ${formatCalendar(input)}${
-      input.isLunar && solar ? ` (양력 ${formatDate(solar)})` : ''
-    }`,
+    `${formatDate(input)} ${formatCalendar(input)}${converted}`,
     formatTime(input),
     input.gender === 'F' ? '여' : '남',
-    birthday && `만 ${calcMadeAge(birthday.year, birthday.month, birthday.day)}세`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    ...(birthday ? [`만 ${calcMadeAge(birthday.year, birthday.month, birthday.day)}세`] : []),
+  ];
+}
+
+/** 1990.03.10 양력 · 사시(09~11시) · 여 · 만 36세 */
+export function formatBirth(input: BirthInfo, solar: YMD | undefined): string {
+  return getBirthParts(input, solar).join(' · ');
 }
