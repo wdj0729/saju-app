@@ -53,6 +53,7 @@ export default function Home() {
   const [expandedProfileId, setExpandedProfileId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState('');
+  const importTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [query, setQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -125,20 +126,31 @@ export default function Home() {
     if (!file) return;
     e.target.value = '';
     try {
-      const result = await importProfiles(file);
+      const { added, updated, skipped } = await importProfiles(file);
       setProfiles(loadProfiles());
       setImportMsg(
-        result.added + result.skipped === 0
-          ? '파일에 가져올 수 있는 프로필이 없어요.'
-          : result.skipped > 0
-            ? `${result.added}개 가져왔어요 · ${result.skipped}개 중복 건너뜀`
-            : `${result.added}개 가져왔어요`
+        [
+          added > 0 && `${added}명 추가했어요`,
+          updated > 0 && `${updated}명의 메모·즐겨찾기를 채웠어요`,
+          skipped > 0 && `${skipped}명은 이미 있어 그대로 뒀어요`,
+        ]
+          .filter(Boolean)
+          .join(' · ') || '파일에 가져올 수 있는 프로필이 없어요.'
       );
     } catch (err: unknown) {
       setImportMsg(err instanceof Error ? err.message : '가져오기 실패');
     }
-    setTimeout(() => setImportMsg(''), 3000);
+    // 먼저 건 타이머가 새 안내를 일찍 지우지 않게 한다.
+    clearTimeout(importTimerRef.current);
+    importTimerRef.current = setTimeout(() => setImportMsg(''), 5000);
   }, []);
+
+  // 목록이 길면 화면 아래의 안내는 보이지 않으므로 가져오기 버튼 가까이에 둔다.
+  const importStatus = importMsg && (
+    <p role="status" className="text-xs text-primary leading-relaxed my-2 text-center break-keep">
+      {importMsg}
+    </p>
+  );
 
   return (
     <main className="flex flex-col items-center justify-center min-h-screen px-6">
@@ -199,6 +211,7 @@ export default function Home() {
               </button>
             </div>
           </div>
+          {importStatus}
           {canSearch && (
             <input
               type="search"
@@ -380,11 +393,7 @@ export default function Home() {
         aria-label="프로필 파일"
         onChange={handleImport}
       />
-      {importMsg && (
-        <p role="status" className="text-xs text-muted mt-2 text-center">
-          {importMsg}
-        </p>
-      )}
+      {profiles.length === 0 && importStatus}
     </main>
   );
 }

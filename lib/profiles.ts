@@ -96,6 +96,9 @@ export function updateProfile(id: string, patch: ProfilePatch): boolean {
 
 export interface ImportResult {
   added: number;
+  /** 이미 있는 사람 중 비어 있던 메모나 즐겨찾기를 채운 수 */
+  updated: number;
+  /** 이미 있고 채울 것도 없던 수 */
   skipped: number;
 }
 
@@ -134,9 +137,36 @@ export async function importProfiles(file: File): Promise<ImportResult> {
   } catch {
     throw new Error('올바른 프로필 파일이 아니에요.');
   }
-  const existing = loadProfiles();
-  const existingIds = new Set(existing.map((p) => p.id));
-  const toAdd = toMerge.filter((p) => !existingIds.has(p.id));
-  persist([...existing, ...toAdd]);
-  return { added: toAdd.length, skipped: toMerge.length - toAdd.length };
+  const profiles = loadProfiles();
+  // 짝이 정해진 프로필. 파일에 같은 id가 있으면 그 사람의 몫으로 남겨 둔다.
+  const matchedIds = new Set(toMerge.map((p) => p.id));
+  const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
+  for (const incoming of toMerge) {
+    // 고친 사람은 id로, 두 기기에서 따로 저장한 사람은 이름과 생년월일시로 찾는다.
+    // 한 프로필에 두 명을 합치면 한쪽 메모가 사라지므로 짝이 없는 프로필과만 비교한다.
+    let index = profiles.findIndex((p) => p.id === incoming.id);
+    if (index === -1)
+      index = profiles.findIndex((p) => !matchedIds.has(p.id) && isSameProfile(p, incoming));
+    if (index === -1) {
+      profiles.push(incoming);
+      result.added++;
+      continue;
+    }
+    const existing = profiles[index];
+    matchedIds.add(existing.id);
+    const patch: ProfilePatch = {
+      ...(!existing.memo && incoming.memo && { memo: incoming.memo }),
+      ...(!existing.favorite && incoming.favorite && { favorite: true }),
+    };
+    if (Object.keys(patch).length === 0) {
+      result.skipped++;
+      continue;
+    }
+    profiles[index] = { ...existing, ...patch };
+    result.updated++;
+  }
+  if (result.added + result.updated > 0 && !persist(profiles)) {
+    throw new Error('저장하지 못했어요. 브라우저의 저장 공간을 확인해 주세요.');
+  }
+  return result;
 }
