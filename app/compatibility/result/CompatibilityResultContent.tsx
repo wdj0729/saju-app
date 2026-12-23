@@ -8,6 +8,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import ShareButton from '@/components/ShareButton';
 import BackButton from '@/components/BackButton';
 import AiContent from '@/components/AiContent';
+import CompatCharts from '@/components/CompatCharts';
 import { useAiText } from '@/hooks/useAiText';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
@@ -124,6 +125,8 @@ export default function CompatibilityResultContent() {
             {grade} · {gradeLabel}
           </p>
         </div>
+
+        <CompatCharts nameA={nameA} nameB={nameB} personA={personA} personB={personB} />
 
         <div className="bg-card rounded-2xl p-4">
           <p className="text-xs text-muted mb-2">💫 궁합 해석</p>

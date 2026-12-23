@@ -1,4 +1,4 @@
-import { formatBirth } from '../birth-label';
+import { formatBirth, getBirthParts } from '../birth-label';
 import { toSolarDate } from '../saju-calculator';
 import type { SajuSessionInput } from '../session';
 
@@ -42,9 +42,18 @@ it('태어난 시를 모르면 모른다고 적는다', () => {
 
 it('음력 생일은 양력 날짜를 함께 보여준다', () => {
   expect(format({ month: 2, day: 14, isLunar: true })).toBe(
-    '1990.02.14 음력 (양력 1990.03.10) · 사시(09~11시) · 여 · 만 36세'
+    '1990.02.14 음력 (양력\u00a01990.03.10) · 사시(09~11시) · 여 · 만 36세'
   );
   expect(format({ month: 5, day: 1, isLunar: true, isLeapMonth: true })).toContain('음력 윤달');
+});
+
+it('좁은 곳에서 항목 단위로 줄을 바꿀 수 있게 나눠 준다', () => {
+  expect(getBirthParts(input, undefined)).toEqual([
+    '1990.03.10 양력',
+    '사시(09~11시)',
+    '여',
+    '만 36세',
+  ]);
 });
 
 it('양력 날짜가 없는 예전 결과도 보여준다', () => {
