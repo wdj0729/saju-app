@@ -11,6 +11,8 @@ export interface Profile extends SajuInput {
   gender: 'M' | 'F';
   ilgan: string;
   createdAt: number;
+  favorite?: boolean;
+  memo?: string;
 }
 
 export function isProfile(v: unknown): v is Profile {
@@ -19,6 +21,9 @@ export function isProfile(v: unknown): v is Profile {
   // Migrate legacy data: if gender is missing, default to 'M'
   if (r.gender === undefined) r.gender = 'M';
   if (r.name === undefined) r.name = '';
+  // 덧붙는 정보가 잘못됐다고 프로필까지 버리지는 않는다.
+  if (typeof r.memo !== 'string') delete r.memo;
+  if (typeof r.favorite !== 'boolean') delete r.favorite;
   return (
     typeof r.id === 'string' &&
     typeof r.name === 'string' &&
@@ -44,12 +49,14 @@ export function loadProfiles(): Profile[] {
   }
 }
 
-function persist(profiles: Profile[]): void {
-  if (typeof window === 'undefined') return;
+/** 저장하지 못하면 false */
+function persist(profiles: Profile[]): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(profiles));
+    return true;
   } catch {
-    // 할당량 초과 또는 접근 불가 시 무시
+    return false; // 할당량 초과 또는 접근 불가
   }
 }
 
@@ -81,9 +88,10 @@ export function deleteProfile(id: string): void {
   persist(loadProfiles().filter((p) => p.id !== id));
 }
 
-export function updateProfile(id: string, patch: Partial<Omit<Profile, 'id' | 'createdAt'>>): void {
-  if (typeof window === 'undefined') return;
-  persist(loadProfiles().map((p) => (p.id === id ? { ...p, ...patch } : p)));
+export type ProfilePatch = Partial<Omit<Profile, 'id' | 'createdAt'>>;
+
+export function updateProfile(id: string, patch: ProfilePatch): boolean {
+  return persist(loadProfiles().map((p) => (p.id === id ? { ...p, ...patch } : p)));
 }
 
 export interface ImportResult {

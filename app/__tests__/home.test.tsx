@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import Home from '../page';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -61,7 +61,7 @@ describe('홈 프로필 가져오기', () => {
     importFile([profile]);
 
     expect(await screen.findByText('1개 가져왔어요')).toBeInTheDocument();
-    expect(screen.getByText(/홍길동 ·/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^홍길동 1990/ })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: '내보낸 프로필 파일 가져오기' })
     ).not.toBeInTheDocument();
@@ -71,5 +71,103 @@ describe('홈 프로필 가져오기', () => {
     render(<Home />);
     importFile([{ ...profile, name: { first: '길동' } }]);
     expect(await screen.findByText('파일에 가져올 수 있는 프로필이 없어요.')).toBeInTheDocument();
+  });
+});
+
+describe('저장 목록', () => {
+  const save = (...patches: object[]) =>
+    localStorage.setItem(
+      'saju-profiles',
+      JSON.stringify(patches.map((patch, i) => ({ ...profile, id: `p${i}`, ...patch })))
+    );
+  const stored = () => JSON.parse(localStorage.getItem('saju-profiles')!);
+  const rows = () =>
+    within(screen.getByRole('list', { name: '저장된 프로필' }))
+      .getAllByRole('listitem')
+      .map((row) => row.textContent!.match(/[가-힣]+/)![0]);
+
+  it('즐겨찾기를 누르면 맨 위로 올라가고 저장된다', () => {
+    save({ name: '가' }, { name: '나' });
+    render(<Home />);
+    expect(rows()).toEqual(['가', '나']);
+
+    const star = screen.getByRole('button', { name: '나 즐겨찾기' });
+    fireEvent.click(star);
+    expect(rows()).toEqual(['나', '가']);
+    expect(screen.getByRole('button', { name: '나 즐겨찾기' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(stored()[1].favorite).toBe(true);
+    // 오늘 운세는 순서를 바꿔도 처음 저장한 사람 그대로다.
+    expect(screen.getByRole('button', { name: /가님의 오늘/ })).toBeInTheDocument();
+  });
+
+  it('프로필이 다섯 개부터 검색할 수 있다', () => {
+    save({ name: '가' }, { name: '나' }, { name: '다' }, { name: '라' });
+    const { unmount } = render(<Home />);
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    unmount();
+
+    save({ name: '가' }, { name: '나' }, { name: '다' }, { name: '라' }, { name: '마' });
+    render(<Home />);
+    const box = screen.getByRole('searchbox', { name: '프로필 검색' });
+    fireEvent.change(box, { target: { value: '다' } });
+    expect(rows()).toEqual(['다']);
+    fireEvent.change(box, { target: { value: '하' } });
+    expect(screen.getByText('찾는 프로필이 없어요.')).toBeInTheDocument();
+  });
+
+  it('메모를 쓰면 저장되고 목록에 보인다', () => {
+    save({ name: '가' });
+    render(<Home />);
+    fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
+    fireEvent.click(screen.getByRole('button', { name: '메모 쓰기' }));
+    fireEvent.change(screen.getByRole('textbox', { name: '가 메모' }), {
+      target: { value: '  3월에 이직  ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '메모 저장' }));
+    expect(stored()[0].memo).toBe('3월에 이직');
+    expect(screen.getByRole('button', { name: '메모 고치기' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
+    expect(screen.getByText('3월에 이직')).toBeInTheDocument();
+  });
+
+  it('저장 공간이 없으면 메모를 지우지 않고 알려준다', () => {
+    save({ name: '가' });
+    render(<Home />);
+    fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
+    fireEvent.click(screen.getByRole('button', { name: '메모 쓰기' }));
+    const box = screen.getByRole('textbox', { name: '가 메모' });
+    fireEvent.change(box, { target: { value: '긴 메모' } });
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    fireEvent.click(screen.getByRole('button', { name: '메모 저장' }));
+    setItem.mockRestore();
+    expect(screen.getByRole('alert')).toHaveTextContent('저장하지 못했어요');
+    expect(box).toHaveValue('긴 메모');
+  });
+
+  it('저장 공간이 없으면 프로필 편집 화면을 닫지 않고 알려준다', () => {
+    save({ name: '가' });
+    render(<Home />);
+    fireEvent.click(screen.getByRole('button', { name: '편집' }));
+    fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    setItem.mockRestore();
+    expect(screen.getByText(/저장하지 못했어요/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '저장' })).toBeInTheDocument();
+  });
+
+  it('가져온 파일의 메모가 글자가 아니면 메모만 버린다', async () => {
+    render(<Home />);
+    importFile([{ ...profile, memo: { a: 1 }, favorite: 'yes' }]);
+    expect(await screen.findByText('1개 가져왔어요')).toBeInTheDocument();
+    expect(stored()[0]).not.toHaveProperty('memo');
+    expect(stored()[0]).not.toHaveProperty('favorite');
   });
 });
