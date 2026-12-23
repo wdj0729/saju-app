@@ -14,12 +14,12 @@ function ShareLoader() {
     // 예전에 공유된 ?d= 링크도 계속 열리게 한다.
     const d = new URLSearchParams(window.location.hash.slice(1)).get('d') ?? params.get('d');
     if (!d) {
-      router.replace('/saju');
+      router.replace('/');
       return;
     }
     const payload = decodeSajuShare(d);
     if (!payload) {
-      router.replace('/saju');
+      router.replace('/');
       return;
     }
     try {
@@ -29,7 +29,7 @@ function ShareLoader() {
       });
       router.replace('/saju/result');
     } catch {
-      router.replace('/saju');
+      router.replace('/');
     }
   }, [params, router]);
 

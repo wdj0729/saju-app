@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import Home from '../page';
+import ProfilesContent from '../profiles/ProfilesContent';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
@@ -28,23 +28,15 @@ function importFile(profiles: unknown[]) {
 
 beforeEach(() => localStorage.clear());
 
-it('첫 프로필의 오늘 점수와 할 일, 피할 일을 보여준다', () => {
-  jest.useFakeTimers({ now: new Date('2026-12-23T03:00:00Z') });
-  localStorage.setItem(
-    'saju-profiles',
-    JSON.stringify([{ ...profile, month: 3, day: 10, hour: 9 }])
-  );
-  render(<Home />);
-  const card = screen.getByRole('button', { name: /홍길동님의 오늘/ });
-  expect(card).toHaveTextContent('65점');
-  expect(card).toHaveTextContent('약속 시간 지키기');
-  expect(card).toHaveTextContent('절차 건너뛰기');
-  jest.useRealTimers();
+it('저장된 프로필이 없으면 입력 화면으로 가는 길을 보여준다', () => {
+  render(<ProfilesContent />);
+  expect(screen.getByText('저장된 프로필이 없어요.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '사주 입력하기' })).toHaveAttribute('href', '/');
 });
 
 it('프로필 내보내기·가져오기는 편집할 때만 보인다', () => {
   localStorage.setItem('saju-profiles', JSON.stringify([profile]));
-  render(<Home />);
+  render(<ProfilesContent />);
   expect(screen.queryByRole('button', { name: '내보내기' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '가져오기' })).not.toBeInTheDocument();
 
@@ -53,24 +45,19 @@ it('프로필 내보내기·가져오기는 편집할 때만 보인다', () => {
   expect(screen.getByRole('button', { name: '가져오기' })).toBeInTheDocument();
 });
 
-describe('홈 프로필 가져오기', () => {
-  it('저장된 프로필이 없어도 가져올 수 있고, 결과를 알려준다', async () => {
-    render(<Home />);
-    expect(screen.getByRole('button', { name: '내보낸 프로필 파일 가져오기' })).toBeInTheDocument();
-
+describe('프로필 가져오기', () => {
+  it('가져온 사람이 목록에 보이고 결과를 알려준다', async () => {
+    localStorage.setItem('saju-profiles', JSON.stringify([{ ...profile, id: 'p0', name: '가' }]));
+    render(<ProfilesContent />);
     importFile([profile]);
-
     expect(await screen.findByText('1명 추가했어요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^홍길동 1990/ })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: '내보낸 프로필 파일 가져오기' })
-    ).not.toBeInTheDocument();
   });
 
   it('추가한 사람, 메모·즐겨찾기를 채운 사람, 그대로 둔 사람을 나눠 알려준다', async () => {
     const [a, b, c] = ['가', '나', '다'].map((name) => ({ ...profile, id: name, name }));
     localStorage.setItem('saju-profiles', JSON.stringify([a, b]));
-    render(<Home />);
+    render(<ProfilesContent />);
     importFile([a, { ...b, memo: '3월에 이직' }, c]);
     expect(
       await screen.findByText(
@@ -87,7 +74,7 @@ describe('홈 프로필 가져오기', () => {
 
   it('이어서 다시 가져와도 새 안내를 5초 동안 보여준다', async () => {
     jest.useFakeTimers();
-    render(<Home />);
+    render(<ProfilesContent />);
     importFile([profile]);
     await act(() => jest.advanceTimersByTimeAsync(4000));
     importFile([profile]);
@@ -99,7 +86,8 @@ describe('홈 프로필 가져오기', () => {
   });
 
   it('이름이 글자가 아닌 프로필은 걸러서 화면이 깨지지 않는다', async () => {
-    render(<Home />);
+    localStorage.setItem('saju-profiles', JSON.stringify([{ ...profile, id: 'p0', name: '가' }]));
+    render(<ProfilesContent />);
     importFile([{ ...profile, name: { first: '길동' } }]);
     expect(await screen.findByText('파일에 가져올 수 있는 프로필이 없어요.')).toBeInTheDocument();
   });
@@ -119,7 +107,7 @@ describe('저장 목록', () => {
 
   it('즐겨찾기를 누르면 맨 위로 올라가고 저장된다', () => {
     save({ name: '가' }, { name: '나' });
-    render(<Home />);
+    render(<ProfilesContent />);
     expect(rows()).toEqual(['가', '나']);
 
     const star = screen.getByRole('button', { name: '나 즐겨찾기' });
@@ -130,18 +118,16 @@ describe('저장 목록', () => {
       'true'
     );
     expect(stored()[1].favorite).toBe(true);
-    // 오늘 운세는 순서를 바꿔도 처음 저장한 사람 그대로다.
-    expect(screen.getByRole('button', { name: /가님의 오늘/ })).toBeInTheDocument();
   });
 
   it('프로필이 다섯 개부터 검색할 수 있다', () => {
     save({ name: '가' }, { name: '나' }, { name: '다' }, { name: '라' });
-    const { unmount } = render(<Home />);
+    const { unmount } = render(<ProfilesContent />);
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     unmount();
 
     save({ name: '가' }, { name: '나' }, { name: '다' }, { name: '라' }, { name: '마' });
-    render(<Home />);
+    render(<ProfilesContent />);
     const box = screen.getByRole('searchbox', { name: '프로필 검색' });
     fireEvent.change(box, { target: { value: '다' } });
     expect(rows()).toEqual(['다']);
@@ -151,7 +137,7 @@ describe('저장 목록', () => {
 
   it('메모를 쓰면 저장되고 목록에 보인다', () => {
     save({ name: '가' });
-    render(<Home />);
+    render(<ProfilesContent />);
     fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
     fireEvent.click(screen.getByRole('button', { name: '메모 쓰기' }));
     fireEvent.change(screen.getByRole('textbox', { name: '가 메모' }), {
@@ -166,7 +152,7 @@ describe('저장 목록', () => {
 
   it('저장 공간이 없으면 메모를 지우지 않고 알려준다', () => {
     save({ name: '가' });
-    render(<Home />);
+    render(<ProfilesContent />);
     fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
     fireEvent.click(screen.getByRole('button', { name: '메모 쓰기' }));
     const box = screen.getByRole('textbox', { name: '가 메모' });
@@ -182,7 +168,7 @@ describe('저장 목록', () => {
 
   it('저장 공간이 없으면 프로필 편집 화면을 닫지 않고 알려준다', () => {
     save({ name: '가' });
-    render(<Home />);
+    render(<ProfilesContent />);
     fireEvent.click(screen.getByRole('button', { name: '편집' }));
     fireEvent.click(screen.getByRole('button', { name: /^가 1990/ }));
     const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -195,7 +181,7 @@ describe('저장 목록', () => {
   });
 
   it('가져온 파일의 메모가 글자가 아니면 메모만 버린다', async () => {
-    render(<Home />);
+    render(<ProfilesContent />);
     importFile([{ ...profile, memo: { a: 1 }, favorite: 'yes' }]);
     expect(await screen.findByText('1명 추가했어요')).toBeInTheDocument();
     expect(stored()[0]).not.toHaveProperty('memo');

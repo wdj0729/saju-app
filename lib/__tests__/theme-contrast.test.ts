@@ -29,14 +29,9 @@ function contrast(a: Rgb, b: Rgb): number {
 }
 
 const OHAENG = ['mok', 'hwa', 'to', 'geum', 'su'];
-const dark = readColors('@theme');
+const colors = readColors('@theme');
 
-it.each([
-  ['어두운', () => dark],
-  ['밝은', () => readColors("[data-theme='light']")],
-])('%s 화면의 글자는 모든 바탕에서 잘 읽힌다', (_, getColors) => {
-  const colors = getColors();
-  expect(Object.keys(colors).sort()).toEqual(Object.keys(dark).sort());
+it('글자는 모든 바탕에서 잘 읽힌다', () => {
   const rgb = (name: string) => toRgb(colors[name]);
   const plain = ['base', 'card', 'card-hover'].map((name) => ({ name, value: rgb(name) }));
   const tint = (name: string, bottom: string, alpha: number) => ({

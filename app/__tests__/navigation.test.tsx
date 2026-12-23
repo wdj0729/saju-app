@@ -3,22 +3,22 @@
  */
 import { StrictMode } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import BottomNav from '@/components/BottomNav';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
+import SiteFooter from '@/components/SiteFooter';
 import { useSessionOrRedirect } from '@/hooks/useSessionOrRedirect';
 import { setPrefillA } from '@/lib/compatibility-prefill';
 import { calculateSaju } from '@/lib/saju-calculator';
 import { loadCompatSession } from '@/lib/compatibility';
 import { loadSession, saveSession, type SajuSessionInput } from '@/lib/session';
+import nextConfig from '../../next.config';
+import HomePage from '../page';
 import SajuLoader from '../saju/SajuLoader';
 import CompatibilityLoader from '../compatibility/CompatibilityLoader';
 
 const push = jest.fn();
 const router = { push, replace: jest.fn() };
-let pathname = '/';
 jest.mock('next/navigation', () => ({
   useRouter: () => router,
-  usePathname: () => pathname,
 }));
 
 const input: SajuSessionInput = {
@@ -44,8 +44,45 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   push.mockClear();
-  pathname = '/';
-  window.history.replaceState(null, '', '/saju');
+  window.history.replaceState(null, '', '/');
+});
+
+describe('첫 화면', () => {
+  it('사주 입력을 바로 보여주고, 돌아갈 곳이 없으니 뒤로 버튼은 없다', () => {
+    render(<HomePage />);
+    expect(screen.getByRole('button', { name: '사주 분석하기' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /뒤로/ })).not.toBeInTheDocument();
+  });
+
+  it('저장된 프로필이 있을 때만 관리 화면으로 이어진다', () => {
+    const { unmount } = render(<HomePage />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    unmount();
+
+    localStorage.setItem(
+      'saju-profiles',
+      JSON.stringify([{ ...input, id: 'p1', ilgan: '癸', createdAt: 0 }])
+    );
+    render(<HomePage />);
+    expect(screen.getByRole('link', { name: '프로필 관리' })).toHaveAttribute('href', '/profiles');
+  });
+
+  it('예전 사주 입력 주소는 첫 화면으로 보낸다', async () => {
+    expect(await nextConfig.redirects?.()).toEqual([
+      { source: '/saju', destination: '/', permanent: false },
+    ]);
+  });
+
+  it('다시 입력하기에서 다른 사람을 새로 입력할 수 있다', () => {
+    saveInput();
+    window.history.replaceState(null, '', '/?edit=1');
+    render(<HomePage />);
+    expect(screen.getByLabelText('년도')).toHaveValue('1991');
+    fireEvent.click(screen.getByRole('button', { name: '새로 입력' }));
+    expect(screen.getByLabelText('년도')).toHaveValue('');
+    expect(window.location.search).toBe('');
+    expect(screen.getByRole('link', { name: /이어서 보기/ })).toBeInTheDocument();
+  });
 });
 
 describe('사주 입력', () => {
@@ -77,10 +114,10 @@ describe('사주 입력', () => {
   });
 
   it.each([
-    ['/saju', '/saju/result'],
-    ['/saju?next=/fortune', '/fortune'],
-    ['/saju?next=/fortune/calendar', '/fortune/calendar'],
-    ['/saju?next=https://evil.example', '/saju/result'],
+    ['/', '/saju/result'],
+    ['/?next=/fortune', '/fortune'],
+    ['/?next=/fortune/calendar', '/fortune/calendar'],
+    ['/?next=https://evil.example', '/saju/result'],
   ])('%s에서 입력을 마치면 %s로 간다', (from, to) => {
     window.history.replaceState(null, '', from);
     render(<SajuLoader />);
@@ -100,10 +137,17 @@ describe('사주 입력', () => {
     );
     unmount();
 
-    window.history.replaceState(null, '', '/saju?edit=1');
+    window.history.replaceState(null, '', '/?edit=1');
     render(<SajuLoader />);
     expect(screen.getByLabelText('년도')).toHaveValue('1991');
   });
+});
+
+it('화면 아래에는 안내 문구만 있다', () => {
+  render(<SiteFooter />);
+  expect(screen.getByText(/재미와 참고/)).toBeInTheDocument();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 it('궁합은 방금 본 사주를 내 정보에만 채운다', () => {
@@ -147,20 +191,10 @@ it('궁합은 고른 프로필을 방금 본 사주보다 먼저 쓴다', () => 
   expect(screen.getAllByLabelText('년도')[0]).toHaveValue('1985');
 });
 
-describe('하단 사주 탭', () => {
-  it('보던 사주가 있으면 결과로 돌아간다', () => {
-    saveInput();
-    pathname = '/fortune';
-    render(<BottomNav />);
-    fireEvent.click(screen.getByRole('link', { name: '사주' }));
-    expect(push).toHaveBeenCalledWith('/saju/result');
-  });
-});
-
 describe('결과가 없는 화면', () => {
   function Page() {
     const session = useSessionOrRedirect(loadSession, null);
-    if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju?next=/fortune" />;
+    if (session === 'not-found') return <SessionExpiredPage redirectPath="/?next=/fortune" />;
     return <p>{session?.input.name} 결과</p>;
   }
 
@@ -169,7 +203,7 @@ describe('결과가 없는 화면', () => {
     expect(screen.queryByText(/만료/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute(
       'href',
-      '/saju?next=/fortune'
+      '/?next=/fortune'
     );
   });
 

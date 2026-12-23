@@ -1,13 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import './globals.css';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
-import BottomNav from '@/components/BottomNav';
 import PrivacyAnalytics from '@/components/PrivacyAnalytics';
 import SiteFooter from '@/components/SiteFooter';
 import PageTransition from '@/components/PageTransition';
 import { getSiteUrl } from '@/lib/site-url';
-import { THEME_SCRIPT } from '@/lib/theme';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -56,24 +54,19 @@ export const metadata: Metadata = {
 // 신년운세 연도처럼 날짜에 따라 바뀌는 문구가 빌드 시점에 고정되지 않도록 한 시간마다 다시 만든다.
 export const revalidate = 3600;
 
+export const viewport: Viewport = {
+  themeColor: '#1e1e2e',
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="ko"
-      className={`${geistSans.variable} h-full antialiased`}
-      // 아래 스크립트가 React보다 먼저 data-theme을 넣는다.
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
       <body className="bg-base min-h-screen text-primary">
         <ServiceWorkerRegistrar />
-        <div className="max-w-md mx-auto min-h-screen flex flex-col pb-20">
+        <div className="max-w-md mx-auto min-h-screen flex flex-col">
           <PageTransition>{children}</PageTransition>
           <SiteFooter />
         </div>
-        <BottomNav />
         <PrivacyAnalytics />
       </body>
     </html>

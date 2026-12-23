@@ -34,7 +34,7 @@ export default function FortuneCalendarContent() {
   useDocumentTitle(saju ? '30일 운세 캘린더 — 사주팔자' : undefined);
 
   if (session === 'not-found') {
-    return <SessionExpiredPage redirectPath="/saju?next=/fortune/calendar" />;
+    return <SessionExpiredPage redirectPath="/?next=/fortune/calendar" />;
   }
   if (!session) return <FortuneCalendarSkeleton />;
 

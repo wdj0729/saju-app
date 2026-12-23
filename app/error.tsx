@@ -28,7 +28,7 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
           onClick={() => router.push('/')}
           className="px-6 py-2.5 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
         >
-          홈으로
+          처음으로
         </button>
       </div>
     </main>

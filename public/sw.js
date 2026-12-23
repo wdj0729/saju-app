@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saju-v2';
+const CACHE_NAME = 'saju-v3';
 
 // 오프라인일 때 보여줄 화면
 const APP_SHELL = ['/'];

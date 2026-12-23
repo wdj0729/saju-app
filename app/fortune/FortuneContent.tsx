@@ -93,7 +93,7 @@ export default function FortuneContent() {
       : undefined;
   useDocumentTitle(docTitle);
 
-  if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju?next=/fortune" />;
+  if (session === 'not-found') return <SessionExpiredPage redirectPath="/?next=/fortune" />;
   if (!session) return <FortuneSkeleton />;
 
   const { ilgan } = session.result;

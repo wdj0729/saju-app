@@ -57,8 +57,7 @@ export default function YearlyFortuneContent() {
       : undefined;
   useDocumentTitle(docTitle);
 
-  if (session === 'not-found')
-    return <SessionExpiredPage redirectPath="/saju?next=/fortune/yearly" />;
+  if (session === 'not-found') return <SessionExpiredPage redirectPath="/?next=/fortune/yearly" />;
   if (!session) return <YearlyFortuneSkeleton />;
 
   const { input, result } = session;

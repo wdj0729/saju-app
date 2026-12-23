@@ -132,7 +132,7 @@ export default function SajuResultContent() {
       : undefined;
   useDocumentTitle(docTitle);
 
-  if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju" />;
+  if (session === 'not-found') return <SessionExpiredPage redirectPath="/" />;
   if (!session) return <SajuResultSkeleton />;
 
   const { input, result } = session;
@@ -141,7 +141,7 @@ export default function SajuResultContent() {
   return (
     <div className="flex flex-col flex-1">
       <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
-        <BackButton href="/saju?edit=1" label="다시 입력하기" />
+        <BackButton href="/?edit=1" label="다시 입력하기" />
         <h1 className="flex-1 min-w-0 truncate text-sm font-semibold text-primary">
           {displayName}
         </h1>
