@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { DaewoonResult } from '@/lib/daewoon';
 import type { Ohaeng } from '@/lib/saju-data';
 import { getDaewoonInterpretation } from '@/lib/daewoon-text';
@@ -21,6 +21,15 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
   const defaultIdx = currentIdx === -1 ? 0 : currentIdx;
   const [selectedIdx, setSelectedIdx] = useState(defaultIdx);
 
+  const rowRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const card = row?.children[currentIdx];
+    // scrollIntoView는 페이지까지 함께 움직이므로 목록만 옮긴다.
+    if (!row || !(card instanceof HTMLElement)) return;
+    row.scrollLeft = card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
+  }, [currentIdx]);
+
   const selected = pillars[selectedIdx];
   const interpretation = getDaewoonInterpretation(
     ilganElement,
@@ -40,7 +49,7 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
 
       {/* 가로 스크롤 카드 행 */}
       <div className="relative">
-        <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+        <div ref={rowRef} className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {pillars.map((pillar, i) => {
             const isCurrent = i === currentIdx;
             const isPast = currentIdx !== -1 && i < currentIdx;
