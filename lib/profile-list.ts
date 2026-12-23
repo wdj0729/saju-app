@@ -15,13 +15,20 @@ function getAge({ year, month, day, isLunar, isLeapMonth }: Profile): number | n
   }
 }
 
+function formatDate({ year, month, day }: Profile): string {
+  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('.');
+}
+
 /** 1990.03.10 양력 · 만 36세 · 갑목(甲) */
 export function formatProfileSummary(profile: Profile): string {
-  const { year, month, day, isLunar, isLeapMonth, ilgan } = profile;
-  const date = [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('.');
+  const { isLunar, isLeapMonth, ilgan } = profile;
   const calendar = isLunar ? (isLeapMonth ? '음력 윤달' : '음력') : '양력';
   const age = getAge(profile);
-  return [`${date} ${calendar}`, age === null ? null : `만 ${age}세`, formatIlgan(ilgan)]
+  return [
+    `${formatDate(profile)} ${calendar}`,
+    age === null ? null : `만 ${age}세`,
+    formatIlgan(ilgan),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -31,10 +38,12 @@ export function sortProfiles(profiles: Profile[]): Profile[] {
   return [...profiles].sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
 }
 
-/** 이름, 메모, 생년월일, 일간에서 찾는다. */
+/** 이름, 메모, 생년월일, 일간에서 찾는다. 일간은 성씨(정, 임, 신)와 겹치므로 두 글자부터 본다. */
 export function searchProfiles(profiles: Profile[], query: string): Profile[] {
   const q = query.trim().toLowerCase();
-  return profiles.filter((p) =>
-    [p.name, p.memo ?? '', formatProfileSummary(p)].some((text) => text.toLowerCase().includes(q))
+  return profiles.filter(
+    (p) =>
+      [p.name, p.memo ?? '', formatDate(p)].some((text) => text.toLowerCase().includes(q)) ||
+      (q.length >= 2 && formatIlgan(p.ilgan).includes(q))
   );
 }

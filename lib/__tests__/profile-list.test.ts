@@ -60,4 +60,15 @@ describe('searchProfiles', () => {
   ])('"%s"로 찾는다', (query, expected) => {
     expect(ids(searchProfiles(list, query))).toBe(expected);
   });
+
+  it.each(['양', '세', '만', '정'])(
+    '성씨 "%s"가 화면 표시용 글자나 일간에 걸리지 않는다',
+    (query) => {
+      const people = [
+        make('a', { name: `${query}유미` }),
+        make('b', { name: '김민수', ilgan: '丁' }),
+      ];
+      expect(ids(searchProfiles(people, query))).toBe('a');
+    }
+  );
 });
