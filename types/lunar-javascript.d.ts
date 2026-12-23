@@ -5,6 +5,9 @@ declare module 'lunar-javascript' {
     getYear(): number;
     getMonth(): number;
     getDay(): number;
+    getHour(): number;
+    getMinute(): number;
+    getSecond(): number;
   }
   export class Lunar {
     static fromYmd(year: number, month: number, day: number): Lunar;
@@ -18,6 +21,7 @@ declare module 'lunar-javascript' {
     ): Lunar;
     getSolar(): Solar;
     getJieQi(): string;
+    getJieQiTable(): Record<string, Solar>;
     getEightChar(): EightChar;
   }
   export class EightChar {

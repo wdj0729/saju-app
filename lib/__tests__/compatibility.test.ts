@@ -38,32 +38,38 @@ describe('calcCompatibility', () => {
     expect(score).toBeLessThan(50);
   });
 
-  it('순수 상생(木→火): grade 최상, gradeLabel 천생연분', () => {
-    const { grade, gradeLabel } = calcCompatibility(pureWood, pureFire);
+  it('천간합(甲己)·일지 육합(子丑)·상생이 겹치면 최상, 천생연분', () => {
+    const partner: SajuResult = {
+      ...pureFire,
+      day: { gan: '己', ji: '丑', ganElement: '토', jiElement: '토' },
+      ilgan: '己',
+    };
+    const { grade, gradeLabel } = calcCompatibility(pureWood, partner);
     expect(grade).toBe('최상');
     expect(gradeLabel).toBe('천생연분');
   });
 
-  it('순수 상극(金↔木): grade 하, gradeLabel 주의 필요', () => {
-    const { grade, gradeLabel } = calcCompatibility(pureWood, pureMetal);
+  it('천간충(甲庚)·일지 충(子午)이면 하, 주의 필요', () => {
+    const balanced = { 목: 2, 화: 2, 토: 2, 금: 2, 수: 2 };
+    const partner: SajuResult = {
+      ...makeSaju(balanced),
+      day: { gan: '庚', ji: '午', ganElement: '금', jiElement: '화' },
+      ilgan: '庚',
+    };
+    const { grade, gradeLabel } = calcCompatibility(makeSaju(balanced), partner);
     expect(grade).toBe('하');
     expect(gradeLabel).toBe('주의 필요');
   });
 
-  it('현실적 상생(목 우세 vs 화 우세): grade 상 이상', () => {
-    const realisticWood = makeSaju({ 목: 5, 화: 1, 토: 1, 금: 1.5, 수: 1.5 });
-    const realisticFire = makeSaju({ 목: 1, 화: 5, 토: 1, 금: 1.5, 수: 1.5 });
-    const { grade, score } = calcCompatibility(realisticWood, realisticFire);
-    expect(score).toBeGreaterThanOrEqual(55);
-    expect(['상', '최상']).toContain(grade);
+  it('점수는 기준 60점에 요인별 점수를 더한 값', () => {
+    const { score, factors } = calcCompatibility(pureWood, pureFire);
+    expect(score).toBe(60 + factors!.reduce((sum, f) => sum + f.delta, 0));
   });
 
-  it('현실적 상극(목 우세 vs 토 우세): grade 하', () => {
-    const realisticWood = makeSaju({ 목: 5, 화: 1, 토: 1, 금: 1.5, 수: 1.5 });
-    const realisticEarth = makeSaju({ 목: 1, 화: 1, 토: 5, 금: 1.5, 수: 1.5 });
-    const { grade, score } = calcCompatibility(realisticWood, realisticEarth);
-    expect(score).toBeLessThan(46);
-    expect(grade).toBe('하');
+  it('두 사람의 순서를 바꿔도 점수가 같다', () => {
+    expect(calcCompatibility(pureWood, pureMetal).score).toBe(
+      calcCompatibility(pureMetal, pureWood).score
+    );
   });
 
   it('균형 분포(비슷한 오행): grade 중', () => {

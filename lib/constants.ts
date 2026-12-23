@@ -1,4 +1,5 @@
 import type { Ohaeng } from '@/lib/saju-data';
+import { getKstDate } from '@/lib/kst';
 
 const STEMS_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'] as const;
 const BRANCHES_KO = [
@@ -31,9 +32,9 @@ const BRANCHES_HAN = [
   '亥',
 ] as const;
 
-export function getFortuneYear(): number {
-  const now = new Date();
-  return now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+export function getFortuneYear(now: Date = new Date()): number {
+  const { year, month } = getKstDate(now);
+  return month === 12 ? year + 1 : year;
 }
 
 export function getFortuneGanjee(year: number): string {
@@ -50,7 +51,7 @@ export const INPUT_CLASS =
 export const LABEL_CLASS = 'block text-xs text-muted mb-1.5';
 
 export const SIJIN = [
-  { label: '자시 (23:00 ~ 01:00)', value: 0 },
+  { label: '조자시 (00:00 ~ 01:00)', value: 0 },
   { label: '축시 (01:00 ~ 03:00)', value: 1 },
   { label: '인시 (03:00 ~ 05:00)', value: 3 },
   { label: '묘시 (05:00 ~ 07:00)', value: 5 },
@@ -62,6 +63,7 @@ export const SIJIN = [
   { label: '유시 (17:00 ~ 19:00)', value: 17 },
   { label: '술시 (19:00 ~ 21:00)', value: 19 },
   { label: '해시 (21:00 ~ 23:00)', value: 21 },
+  { label: '야자시 (23:00 ~ 24:00)', value: 23 },
 ] as const;
 
 export const OHAENG_ORDER: Ohaeng[] = ['목', '화', '토', '금', '수'];

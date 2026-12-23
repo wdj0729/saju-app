@@ -6,40 +6,9 @@ import type {
 import { anthropic } from './anthropic';
 import { STREAM_ERROR_MARKER } from './stream-error-marker';
 
-export interface PillarData {
-  gan: string;
-  ji: string;
-}
-
-export function isPillarData(v: unknown): v is PillarData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    typeof (v as Record<string, unknown>).gan === 'string' &&
-    typeof (v as Record<string, unknown>).ji === 'string'
-  );
-}
-
-export interface NamedOhaengData {
-  name: string;
-  ilgan: string;
-  ohaeng: Record<string, number>;
-}
-
-export function isNamedOhaengData(v: unknown): v is NamedOhaengData {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    typeof (v as Record<string, unknown>).name === 'string' &&
-    typeof (v as Record<string, unknown>).ilgan === 'string' &&
-    typeof (v as Record<string, unknown>).ohaeng === 'object' &&
-    (v as Record<string, unknown>).ohaeng !== null
-  );
-}
-
 export async function parseBody<T>(
   req: NextRequest,
-  validate: (v: unknown) => v is T
+  parse: (v: unknown) => T | null
 ): Promise<{ data: T } | Response> {
   let body: unknown;
   try {
@@ -47,36 +16,11 @@ export async function parseBody<T>(
   } catch {
     return new Response('요청 형식이 잘못되었어요.', { status: 400 });
   }
-  if (!validate(body)) {
-    return new Response('필수 파라미터가 누락되었어요.', { status: 400 });
+  const data = parse(body);
+  if (data === null) {
+    return new Response('입력한 정보를 확인해주세요.', { status: 400 });
   }
-  return { data: body };
-}
-
-export function formatGender(gender?: 'M' | 'F'): string | undefined {
-  if (gender === 'M') return '남성';
-  if (gender === 'F') return '여성';
-  return undefined;
-}
-
-export function formatOhaeng(ohaeng: Record<string, number>): string {
-  return Object.entries(ohaeng)
-    .map(([k, v]) => `${k} ${Number(v).toFixed(1)}`)
-    .join(' / ');
-}
-
-export function formatPillars(pillars: {
-  year: PillarData;
-  month: PillarData;
-  day: PillarData;
-  hour: PillarData | null;
-}): string {
-  return [
-    `${pillars.year.gan}${pillars.year.ji}`,
-    `${pillars.month.gan}${pillars.month.ji}`,
-    `${pillars.day.gan}${pillars.day.ji}`,
-    pillars.hour ? `${pillars.hour.gan}${pillars.hour.ji}` : '시주 미상',
-  ].join(' / ');
+  return { data };
 }
 
 function toFriendlyStreamErrorMessage(err: unknown): string {
@@ -86,8 +30,18 @@ function toFriendlyStreamErrorMessage(err: unknown): string {
     if (status === 429) message = '요청이 너무 많아요. 잠시 후 다시 시도해주세요.';
     else if (typeof status === 'number' && status >= 500)
       message = 'AI 서비스에 일시적인 오류가 발생했어요.';
+    // 키 오류, 크레딧 부족, 모델 설정 문제 등 다시 시도해도 풀리지 않는 오류
+    else if (typeof status === 'number' && status >= 400)
+      message = '지금은 AI 분석을 이용할 수 없어요. 나중에 다시 찾아와 주세요.';
   }
   return message;
+}
+
+/** 답변이 온전히 끝나지 않은 이유를 사용자용 문구로 바꾼다. 정상 종료면 null. */
+function toIncompleteMessage(stopReason: string | null): string | null {
+  if (stopReason === 'max_tokens') return '답변이 중간에 끊겼어요. 다시 시도해주세요.';
+  if (stopReason === 'refusal') return '이 내용은 답변하기 어려워요. 다르게 물어봐 주세요.';
+  return null;
 }
 
 // Errors that happen before any bytes are sent can be reported with a normal
@@ -101,7 +55,7 @@ function toFriendlyStreamErrorMessage(err: unknown): string {
 // in-stream STREAM_ERROR_MARKER, which the client parses out of the text.
 async function createAnthropicStreamResponse(
   params: MessageStreamParams,
-  onComplete?: (text: string) => void
+  onComplete?: (text: string) => Promise<void>
 ): Promise<Response> {
   const encoder = new TextEncoder();
   const chunks: string[] = [];
@@ -109,6 +63,7 @@ async function createAnthropicStreamResponse(
   let iteratorDone = false;
   let iterator: AsyncIterator<MessageStreamEvent>;
   let abortUpstream: (() => void) | null = null;
+  let stopReason: string | null = null;
 
   try {
     const stream = anthropic.messages.stream(params);
@@ -122,6 +77,8 @@ async function createAnthropicStreamResponse(
       }
       if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') {
         firstChunk = value.delta.text;
+      } else if (value.type === 'message_delta') {
+        stopReason = value.delta.stop_reason;
       }
     }
     iterator = streamIterator;
@@ -130,22 +87,38 @@ async function createAnthropicStreamResponse(
     return new Response(toFriendlyStreamErrorMessage(err), { status: 502 });
   }
 
-  if (firstChunk !== null) chunks.push(firstChunk);
+  if (firstChunk === null) {
+    console.error('[stream-anthropic] empty response:', stopReason);
+    return new Response(toIncompleteMessage(stopReason) ?? toFriendlyStreamErrorMessage(null), {
+      status: 502,
+    });
+  }
+  chunks.push(firstChunk);
 
   const readable = new ReadableStream({
     async start(controller) {
       try {
-        if (firstChunk !== null) controller.enqueue(encoder.encode(firstChunk));
+        controller.enqueue(encoder.encode(firstChunk));
         while (!iteratorDone) {
           const { value, done } = await iterator.next();
           if (done) break;
           if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') {
             chunks.push(value.delta.text);
             controller.enqueue(encoder.encode(value.delta.text));
+          } else if (value.type === 'message_delta') {
+            stopReason = value.delta.stop_reason;
           }
         }
+        // 잘렸거나 거절된 답변은 캐시에 남기지 않고, 화면에도 다시 시도할 수 있게 알린다.
+        const incompleteMessage = toIncompleteMessage(stopReason);
+        if (incompleteMessage) {
+          console.error('[stream-anthropic] incomplete response:', stopReason);
+          controller.enqueue(encoder.encode(STREAM_ERROR_MARKER + incompleteMessage));
+        } else if (onComplete) {
+          // 서버리스 함수는 응답이 닫히면 멈출 수 있어 저장을 먼저 끝낸다.
+          await onComplete(chunks.join(''));
+        }
         controller.close();
-        if (onComplete) onComplete(chunks.join(''));
       } catch (err) {
         console.error('[stream-anthropic] error:', err);
         try {
@@ -180,5 +153,5 @@ export function streamAnthropicResponseWithCache(
   params: MessageStreamParams,
   saveFn: (text: string) => Promise<void>
 ): Promise<Response> {
-  return createAnthropicStreamResponse(params, (text) => void saveFn(text));
+  return createAnthropicStreamResponse(params, saveFn);
 }

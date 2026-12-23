@@ -1,0 +1,34 @@
+import type { NextRequest } from 'next/server';
+import type { MessageStreamParams } from '@anthropic-ai/sdk/resources/messages/messages';
+import { getKstDate, type YMD } from './kst';
+import { getRateLimitResponse } from './rate-limit';
+import { makePromptCacheKey, streamAnthropicResponseWithRedisCache } from './redis-ai-cache';
+import { parseBody } from './stream-anthropic';
+
+interface CachedAiRouteOptions<T> {
+  kind: string;
+  ttlSeconds: number;
+  parse: (body: unknown) => T | null;
+  build: (data: T, today: YMD) => MessageStreamParams;
+}
+
+/** 요청 제한 → 검증 → (캐시 또는 모델 호출) 순서를 공유하는 AI 라우트 */
+export function createCachedAiRoute<T>({
+  kind,
+  ttlSeconds,
+  parse,
+  build,
+}: CachedAiRouteOptions<T>) {
+  return async function POST(req: NextRequest): Promise<Response> {
+    const limited = await getRateLimitResponse(req);
+    if (limited) return limited;
+    const parsed = await parseBody(req, parse);
+    if (parsed instanceof Response) return parsed;
+    const params = build(parsed.data, getKstDate());
+    return streamAnthropicResponseWithRedisCache(
+      params,
+      makePromptCacheKey(kind, params),
+      ttlSeconds
+    );
+  };
+}

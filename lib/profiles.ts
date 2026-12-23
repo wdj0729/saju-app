@@ -1,15 +1,13 @@
+import type { SajuInput } from './saju-calculator';
 import type { SajuSessionInput } from './session';
+import { makeBirthKey } from './birth';
+import { profileToBirthForm } from './birth-form';
 
 const KEY = 'saju-profiles';
 
-export interface Profile {
+export interface Profile extends SajuInput {
   id: string;
   name: string;
-  year: number;
-  month: number;
-  day: number;
-  hour: number | null;
-  isLunar: boolean;
   gender: 'M' | 'F';
   ilgan: string;
   createdAt: number;
@@ -54,14 +52,7 @@ function persist(profiles: Profile[]): void {
 }
 
 function isSameProfile(p: Profile, input: SajuSessionInput): boolean {
-  return (
-    p.name === input.name &&
-    p.year === input.year &&
-    p.month === input.month &&
-    p.day === input.day &&
-    p.hour === input.hour &&
-    p.isLunar === input.isLunar
-  );
+  return p.name === input.name && makeBirthKey(p) === makeBirthKey(input);
 }
 
 export function isProfileSaved(input: SajuSessionInput): boolean {
@@ -74,30 +65,14 @@ export function saveProfile(input: SajuSessionInput, ilgan: string): void {
   if (profiles.some((p) => isSameProfile(p, input))) return;
   profiles.push({
     id: crypto.randomUUID(),
-    name: input.name,
-    year: input.year,
-    month: input.month,
-    day: input.day,
-    hour: input.hour,
-    isLunar: input.isLunar,
-    gender: input.gender,
+    ...input,
     ilgan,
     createdAt: Date.now(),
   });
   persist(profiles);
 }
 
-export function profileToSessionInput(profile: Profile): SajuSessionInput {
-  return {
-    name: profile.name,
-    year: profile.year,
-    month: profile.month,
-    day: profile.day,
-    hour: profile.hour,
-    isLunar: profile.isLunar,
-    gender: profile.gender,
-  };
-}
+export const profileToSessionInput: (profile: Profile) => SajuSessionInput = profileToBirthForm;
 
 export function deleteProfile(id: string): void {
   if (typeof window === 'undefined') return;

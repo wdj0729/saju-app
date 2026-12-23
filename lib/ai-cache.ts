@@ -1,41 +1,12 @@
 const PREFIX = 'saju-ai-cache:';
-const CACHE_VERSION = 2;
+// v3: 만세력 계산과 AI 입력이 바뀌어 이전 풀이를 재사용하지 않는다.
+const CACHE_VERSION = 3;
 const TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30일
 
-export function makeAiCacheKey(
-  year: number,
-  month: number,
-  day: number,
-  hour: number | null,
-  isLunar: boolean
-): string {
-  return `${PREFIX}v${CACHE_VERSION}:${year}-${month}-${day}-${hour ?? 'x'}-${isLunar ? 'L' : 'S'}`;
-}
+type CacheKind = 'saju' | 'daily' | 'yearly' | 'monthly' | 'compat';
 
-const MONTHLY_PREFIX = 'monthly-fortune:';
-
-export function makeMonthlyFortuneCacheKey(
-  dayPillar: string,
-  hourPillar: string | null,
-  year: number,
-  month: number
-): string {
-  return `${MONTHLY_PREFIX}v${CACHE_VERSION}:${dayPillar}-${hourPillar ?? 'x'}:${year}:${month}`;
-}
-
-const FORTUNE_DAY_PREFIX = 'fortune-day:';
-
-export function makeFortuneDayCacheKey(
-  birthYear: number,
-  birthMonth: number,
-  birthDay: number,
-  hour: number | null,
-  isLunar: boolean,
-  todayYear: number,
-  todayMonth: number,
-  todayDay: number
-): string {
-  return `${FORTUNE_DAY_PREFIX}v${CACHE_VERSION}:${birthYear}-${birthMonth}-${birthDay}-${hour ?? 'x'}-${isLunar ? 'L' : 'S'}:${todayYear}-${todayMonth}-${todayDay}`;
+export function makeAiCacheKey(kind: CacheKind, ...parts: (string | number)[]): string {
+  return `${PREFIX}v${CACHE_VERSION}:${kind}:${parts.join(':')}`;
 }
 
 export function saveAiCache(key: string, sections: Record<string, string>): void {

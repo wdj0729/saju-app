@@ -199,9 +199,9 @@ describe('getHourPillar', () => {
     expect(p.ji).toBe('子');
   });
 
-  it('甲일 hour=23 (야자시) → 甲子시 (당일 자시 처리)', () => {
+  it('甲일 hour=23 (야자시) → 丙子시 (시간은 다음 날 乙일 기준)', () => {
     const p = getHourPillar(23, '甲');
-    expect(p.gan).toBe('甲');
+    expect(p.gan).toBe('丙');
     expect(p.ji).toBe('子');
   });
 

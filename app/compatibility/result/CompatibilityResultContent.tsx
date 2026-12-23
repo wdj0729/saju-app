@@ -9,6 +9,8 @@ import ShareButton from '@/components/ShareButton';
 import BackButton from '@/components/BackButton';
 import AiContent from '@/components/AiContent';
 import { useAiText } from '@/hooks/useAiText';
+import { makeAiCacheKey } from '@/lib/ai-cache';
+import { makeBirthKey } from '@/lib/birth';
 import { OHAENG_ORDER, OHAENG_LABEL, OHAENG_BAR } from '@/lib/constants';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
@@ -54,26 +56,31 @@ function CompatibilityResultSkeleton() {
 export default function CompatibilityResultContent() {
   const router = useRouter();
   const session = useSessionOrRedirect(loadCompatSession, null);
-  const { aiText, isStreaming, aiError, request, abort } = useAiText();
+  const cacheKey = useMemo(() => {
+    if (!session || session === 'not-found') return undefined;
+    const { personA, personB } = session;
+    if (!personA.input || !personB.input) return undefined;
+    return makeAiCacheKey(
+      'compat',
+      makeBirthKey(personA.input, personA.gender),
+      makeBirthKey(personB.input, personB.gender)
+    );
+  }, [session]);
+  const { aiText, isStreaming, aiError, request, abort } = useAiText(cacheKey);
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;
-    const { personA, personB, compatibility } = session;
+    const { personA, personB } = session;
+    if (!personA.input || !personB.input) {
+      // 업데이트 전에 저장된 결과에는 생년월일시가 없어 다시 입력받아야 한다.
+      router.push('/compatibility');
+      return;
+    }
     request('/api/compatibility-analysis', {
-      personA: {
-        name: personA.name || '나',
-        ilgan: personA.result.ilgan,
-        ohaeng: compatibility.ohaengA,
-      },
-      personB: {
-        name: personB.name || '상대',
-        ilgan: personB.result.ilgan,
-        ohaeng: compatibility.ohaengB,
-      },
-      score: compatibility.score,
-      grade: compatibility.grade,
+      personA: { birth: personA.input, gender: personA.gender },
+      personB: { birth: personB.input, gender: personB.gender },
     });
-  }, [request, session]);
+  }, [request, router, session]);
 
   const { maxA, maxB } = useMemo(() => {
     if (!session || session === 'not-found') return { maxA: 1, maxB: 1 };
@@ -94,7 +101,7 @@ export default function CompatibilityResultContent() {
   if (!session) return <CompatibilityResultSkeleton />;
 
   const { personA, personB, compatibility } = session;
-  const { score, grade, gradeLabel, summary, ohaengA, ohaengB } = compatibility;
+  const { score, grade, gradeLabel, summary, ohaengA, ohaengB, factors } = compatibility;
 
   const nameA = personA.name || '나';
   const nameB = personB.name || '상대';
@@ -161,6 +168,29 @@ export default function CompatibilityResultContent() {
           <p className="text-xs text-muted mb-2">💫 궁합 해석</p>
           <p className="text-sm text-primary leading-relaxed">{summary}</p>
         </div>
+
+        {factors && (
+          <div className="bg-card rounded-2xl p-4">
+            <p className="text-xs text-muted mb-3">🔍 점수는 이렇게 나왔어요 (기준 60점)</p>
+            <div className="flex flex-col gap-3">
+              {factors.map(({ label, detail, delta }) => (
+                <div key={label} className="flex items-start gap-3">
+                  <span
+                    className={`text-xs font-semibold w-9 shrink-0 text-right ${
+                      delta > 0 ? 'text-mok' : delta < 0 ? 'text-hwa' : 'text-muted'
+                    }`}
+                  >
+                    {delta > 0 ? `+${delta}` : delta}
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-primary mb-0.5">{label}</p>
+                    <p className="text-xs text-muted leading-relaxed">{detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="bg-card rounded-2xl p-4">
           <p className="text-xs text-muted mb-3">🤖 AI 심층 분석</p>

@@ -20,7 +20,7 @@ function encodeRaw(obj: unknown): string {
 
 describe('encodeSajuShare / decodeSajuShare', () => {
   it('인코딩 후 디코딩하면 원본과 동일', () => {
-    expect(decodeSajuShare(encodeSajuShare(valid))).toEqual(valid);
+    expect(decodeSajuShare(encodeSajuShare(valid))).toMatchObject(valid);
   });
 
   it('hour null, name 없어도 동작', () => {
@@ -32,7 +32,7 @@ describe('encodeSajuShare / decodeSajuShare', () => {
       isLunar: true,
       gender: 'F',
     };
-    expect(decodeSajuShare(encodeSajuShare(p))).toEqual(p);
+    expect(decodeSajuShare(encodeSajuShare(p))).toMatchObject(p);
   });
 
   it('인코딩 결과에 +, /, = 없음 (URL-safe)', () => {
