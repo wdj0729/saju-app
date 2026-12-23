@@ -266,6 +266,28 @@ describe('importProfiles', () => {
     expect(await importAll([first, second])).toEqual({ added: 0, updated: 0, skipped: 2 });
   });
 
+  describe('파일 안에 두 번 저장된 사람 중 한 명만 이 기기에 있을 때', () => {
+    const a: Profile = { ...INPUT, id: 'a', ilgan: '甲', createdAt: 0, memo: '첫 메모' };
+    const b: Profile = { ...a, id: 'b', memo: '둘째 메모' };
+    const memos = () => Object.fromEntries(loadProfiles().map((p) => [p.id, p.memo]));
+
+    it.each([
+      ['a, b', [a, b]],
+      ['b, a', [b, a]],
+    ])('파일 순서가 %s여도 각자의 메모를 되살린다', async (_, file) => {
+      store['saju-profiles'] = JSON.stringify([{ ...a, memo: undefined }]);
+      expect(await importAll(file)).toEqual({ added: 1, updated: 1, skipped: 0 });
+      expect(memos()).toEqual({ a: '첫 메모', b: '둘째 메모' });
+    });
+
+    it('이 기기에서 따로 저장한 사람에게는 한 명만 합치고, 다시 가져와도 늘지 않는다', async () => {
+      store['saju-profiles'] = JSON.stringify([{ ...a, id: 'here', memo: undefined }]);
+      expect(await importAll([a, b])).toEqual({ added: 1, updated: 1, skipped: 0 });
+      expect(memos()).toEqual({ here: '첫 메모', b: '둘째 메모' });
+      expect(await importAll([a, b])).toEqual({ added: 0, updated: 0, skipped: 2 });
+    });
+  });
+
   it('이 기기에서 이름이나 생일을 고친 사람은 고친 그대로 둔다', async () => {
     const copy = saveAndCopy({ name: '홍길순', day: 16 }, { memo: '메모' });
     await importAll([copy]);

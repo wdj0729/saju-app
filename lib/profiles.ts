@@ -138,20 +138,22 @@ export async function importProfiles(file: File): Promise<ImportResult> {
     throw new Error('올바른 프로필 파일이 아니에요.');
   }
   const profiles = loadProfiles();
-  const savedCount = profiles.length;
+  // 짝이 정해진 프로필. 파일에 같은 id가 있으면 그 사람의 몫으로 남겨 둔다.
+  const matchedIds = new Set(toMerge.map((p) => p.id));
   const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
   for (const incoming of toMerge) {
     // 고친 사람은 id로, 두 기기에서 따로 저장한 사람은 이름과 생년월일시로 찾는다.
-    // 파일 안의 사람끼리 합치면 한쪽 메모가 사라지므로 이 기기에 있던 사람과만 비교한다.
+    // 한 프로필에 두 명을 합치면 한쪽 메모가 사라지므로 짝이 없는 프로필과만 비교한다.
     let index = profiles.findIndex((p) => p.id === incoming.id);
     if (index === -1)
-      index = profiles.findIndex((p, i) => i < savedCount && isSameProfile(p, incoming));
+      index = profiles.findIndex((p) => !matchedIds.has(p.id) && isSameProfile(p, incoming));
     if (index === -1) {
       profiles.push(incoming);
       result.added++;
       continue;
     }
     const existing = profiles[index];
+    matchedIds.add(existing.id);
     const patch: ProfilePatch = {
       ...(!existing.memo && incoming.memo && { memo: incoming.memo }),
       ...(!existing.favorite && incoming.favorite && { favorite: true }),
