@@ -54,6 +54,8 @@ export const revalidate = 3600;
 
 export const viewport: Viewport = {
   themeColor: '#1e1e2e',
+  // 홈 화면에 추가해서 열면 화면이 시계와 노치 아래까지 펼쳐진다. 그만큼은 screen-space로 띄운다.
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -61,7 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
       <body className="bg-base min-h-screen text-primary">
         <ServiceWorkerRegistrar />
-        <div className="max-w-md mx-auto min-h-screen flex flex-col">
+        <div className="screen-space max-w-md mx-auto min-h-screen flex flex-col">
           <PageTransition>{children}</PageTransition>
           <SiteFooter />
         </div>
