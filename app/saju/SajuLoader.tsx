@@ -18,7 +18,7 @@ import BackButton from '@/components/BackButton';
 import PersonInputFields from '@/components/PersonInputFields';
 
 /** 운세 화면에서 넘어온 경우 입력을 마치고 돌아갈 수 있는 화면 */
-const NEXT_PATHS = ['/fortune', '/fortune/yearly'];
+const NEXT_PATHS = ['/fortune', '/fortune/yearly', '/fortune/calendar'];
 
 export default function SajuLoader() {
   const router = useRouter();

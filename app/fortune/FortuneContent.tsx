@@ -47,8 +47,9 @@ function FortuneSkeleton() {
           <SkeletonBox className="h-10 w-full rounded-xl" />
         </div>
       </div>
-      <div className="px-4 pb-3">
-        <SkeletonBox className="h-11 w-full rounded-2xl" />
+      <div className="flex gap-3 px-4 pb-3">
+        <SkeletonBox className="flex-1 h-11 rounded-2xl" />
+        <SkeletonBox className="flex-1 h-11 rounded-2xl" />
       </div>
       <div className="flex gap-3 px-4 pb-8">
         <SkeletonBox className="flex-1 h-12 rounded-2xl" />
@@ -191,10 +192,16 @@ export default function FortuneContent() {
         </div>
       </div>
 
-      <div className="px-4 pb-3">
+      <div className="flex gap-3 px-4 pb-3">
+        <button
+          onClick={() => router.push('/fortune/calendar')}
+          className="flex-1 py-3 rounded-2xl bg-card text-primary text-sm font-medium hover:bg-card-hover transition-colors"
+        >
+          📅 30일 캘린더
+        </button>
         <button
           onClick={() => router.push('/fortune/yearly')}
-          className="w-full py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
+          className="flex-1 py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
         >
           ✨ {getFocusYear(today)} 신년운세
         </button>
