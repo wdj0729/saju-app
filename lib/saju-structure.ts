@@ -7,8 +7,6 @@ export type Strength = '신강' | '중화' | '신약';
 
 export interface SajuStructure {
   strength: Strength;
-  /** 나를 돕는 기운(비겁+인성)의 비율, 0~100 */
-  supportRatio: number;
   yongsin: Ohaeng;
   yongsinReason: string;
 }
@@ -49,6 +47,7 @@ export function analyzeStructure(saju: SajuResult): SajuStructure {
 
   const w = weighElements(saju);
   const total = ELEMENTS.reduce((sum, e) => sum + w[e], 0);
+  // 나를 돕는 기운(비겁+인성)의 비율, 0~100
   const supportRatio = Math.round(((w[me] + w[mother]) / total) * 100);
   const strength: Strength = supportRatio >= 55 ? '신강' : supportRatio <= 35 ? '신약' : '중화';
 
@@ -84,5 +83,5 @@ export function analyzeStructure(saju: SajuResult): SajuStructure {
     yongsinReason = '전체 균형이 좋은 편이라, 가장 옅은 기운을 보태면 더 편안해져요.';
   }
 
-  return { strength, supportRatio, yongsin, yongsinReason };
+  return { strength, yongsin, yongsinReason };
 }

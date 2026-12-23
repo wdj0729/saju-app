@@ -1,3 +1,4 @@
+import { seoulToUtcMs } from '../kst';
 import { GAN, JI, GAN_OHAENG, JI_OHAENG, JIJANGGAN, OHODUN, OJADUN, JEOLGI_JI } from '../saju-data';
 import {
   getYearPillar,
@@ -80,9 +81,12 @@ describe('saju-data', () => {
   });
 });
 
+const noon = (year: number, month: number, day: number) =>
+  seoulToUtcMs({ year, month, day }, 12, 0);
+
 describe('getYearPillar', () => {
   it('1984-02-05 (입춘 2월4일 이후) → 甲子년', () => {
-    const p = getYearPillar(1984, 2, 5);
+    const p = getYearPillar(1984, noon(1984, 2, 5));
     expect(p.gan).toBe('甲');
     expect(p.ji).toBe('子');
     expect(p.ganElement).toBe('목');
@@ -90,19 +94,19 @@ describe('getYearPillar', () => {
   });
 
   it('1984-02-03 (입춘 이전) → 癸亥년', () => {
-    const p = getYearPillar(1984, 2, 3);
+    const p = getYearPillar(1984, noon(1984, 2, 3));
     expect(p.gan).toBe('癸');
     expect(p.ji).toBe('亥');
   });
 
   it('2024-06-15 → 甲辰년', () => {
-    const p = getYearPillar(2024, 6, 15);
+    const p = getYearPillar(2024, noon(2024, 6, 15));
     expect(p.gan).toBe('甲');
     expect(p.ji).toBe('辰');
   });
 
   it('1900-03-01 → 庚子년', () => {
-    const p = getYearPillar(1900, 3, 1);
+    const p = getYearPillar(1900, noon(1900, 3, 1));
     expect(p.gan).toBe('庚');
     expect(p.ji).toBe('子');
   });
@@ -111,28 +115,28 @@ describe('getYearPillar', () => {
 describe('getMonthPillar', () => {
   // 2024년 甲辰년, 인월 시작 月干=丙 (OHODUN[0]=2)
   it('2024-02-10 (입춘 2/4 이후) → 寅月, 甲辰년 → 丙寅월', () => {
-    const p = getMonthPillar(2024, 2, 10, '甲');
+    const p = getMonthPillar('甲', noon(2024, 2, 10));
     expect(p.ji).toBe('寅');
     expect(p.gan).toBe('丙');
   });
 
   it('2024-04-06 (청명 4/4 이후) → 辰月, 甲辰년 → 戊辰월', () => {
     // 辰月: offset=(4-2+12)%12=2, ganIndex=(2+2)%10=4 → GAN[4]=戊
-    const p = getMonthPillar(2024, 4, 6, '甲');
+    const p = getMonthPillar('甲', noon(2024, 4, 6));
     expect(p.ji).toBe('辰');
     expect(p.gan).toBe('戊');
   });
 
   it('2024-01-10 (소한 1/6 이후) → 丑月, 甲辰년 → 丁丑월', () => {
     // 丑月: offset=(1-2+12)%12=11, ganIndex=(2+11)%10=3 → 丁
-    const p = getMonthPillar(2024, 1, 10, '甲');
+    const p = getMonthPillar('甲', noon(2024, 1, 10));
     expect(p.ji).toBe('丑');
     expect(p.gan).toBe('丁');
   });
 
   it('2024-01-03 (소한 이전) → 子月, 甲辰년 → 丙子월', () => {
     // 大雪(12/6) 이후 소한 이전 → 子月: offset=(0-2+12)%12=10, ganIndex=(2+10)%10=2 → 丙
-    const p = getMonthPillar(2024, 1, 3, '甲');
+    const p = getMonthPillar('甲', noon(2024, 1, 3));
     expect(p.ji).toBe('子');
     expect(p.gan).toBe('丙');
   });
@@ -140,20 +144,20 @@ describe('getMonthPillar', () => {
   it('2024-03-07 (경칩 3/5 이후) → 卯月, 甲辰년 → 丁卯월', () => {
     // 惊蛰(경칩) 검증 — 경칩 이후 卯月
     // 卯月: jiIndex=3, offset=(3-2+12)%12=1, ganIndex=(2+1)%10=3 → 丁
-    const p = getMonthPillar(2024, 3, 7, '甲');
+    const p = getMonthPillar('甲', noon(2024, 3, 7));
     expect(p.ji).toBe('卯');
     expect(p.gan).toBe('丁');
   });
 
   it('2024-02-10 乙庚년 계산 → 戊寅월', () => {
     // 乙庚년: yearGanIndex=1, OHODUN[1]=4(戊) → 인월=戊寅
-    const p = getMonthPillar(2024, 2, 10, '乙');
+    const p = getMonthPillar('乙', noon(2024, 2, 10));
     expect(p.ji).toBe('寅');
     expect(p.gan).toBe('戊');
   });
 
   it('2024-02-10 丙辛년 계산 → 庚寅월', () => {
-    const p = getMonthPillar(2024, 2, 10, '丙');
+    const p = getMonthPillar('丙', noon(2024, 2, 10));
     expect(p.ji).toBe('寅');
     expect(p.gan).toBe('庚');
   });

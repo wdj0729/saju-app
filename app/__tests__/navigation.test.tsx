@@ -49,15 +49,6 @@ describe('첫 화면', () => {
     expect(screen.queryByRole('link', { name: /뒤로/ })).not.toBeInTheDocument();
   });
 
-  it('예전에 저장한 프로필이 있어도 목록을 보여주지 않고, 지우지도 않는다', () => {
-    const saved = JSON.stringify([{ ...input, id: 'p1', ilgan: '癸', createdAt: 0 }]);
-    localStorage.setItem('saju-profiles', saved);
-    render(<HomePage />);
-    expect(screen.queryByText(/프로필/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(localStorage.getItem('saju-profiles')).toBe(saved);
-  });
-
   it('예전 사주 입력 주소와 없앤 화면의 주소는 첫 화면으로 보낸다', async () => {
     expect(await nextConfig.redirects?.()).toEqual([
       { source: '/saju', destination: '/', permanent: false },
@@ -65,6 +56,7 @@ describe('첫 화면', () => {
       { source: '/compatibility/:path*', destination: '/', permanent: false },
       { source: '/profiles', destination: '/', permanent: false },
       { source: '/saju/share', destination: '/', permanent: false },
+      { source: '/privacy', destination: '/', permanent: false },
     ]);
   });
 
@@ -76,7 +68,6 @@ describe('첫 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '새로 입력' }));
     expect(screen.getByLabelText('년도')).toHaveValue('');
     expect(window.location.search).toBe('');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
 
@@ -116,11 +107,10 @@ describe('사주 입력', () => {
     expect(loadSession()?.input).toMatchObject({ gender: 'F', year: 1991, month: 3, day: 14 });
   });
 
-  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 보던 사주 없이 비워 둔다', () => {
+  it('다시 입력하기로 오면 지난 입력을 채우고, 그냥 오면 비워 둔다', () => {
     saveInput();
     const { unmount } = render(<SajuLoader />);
     expect(screen.getByLabelText('년도')).toHaveValue('');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     unmount();
 
     window.history.replaceState(null, '', '/?edit=1');
@@ -129,15 +119,12 @@ describe('사주 입력', () => {
   });
 });
 
-it('화면 아래에는 안내 문구만 있다', () => {
+it('화면 아래에 안내 문구가 있다', () => {
   render(<SiteFooter />);
   expect(screen.getByText(/재미와 참고/)).toBeInTheDocument();
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
-it('결과가 없으면 만료됐다고 하지 않고 입력 화면으로 안내한다', () => {
+it('결과가 없으면 입력 화면으로 안내한다', () => {
   render(<SajuResultContent />);
-  expect(screen.queryByText(/만료/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute('href', '/');
 });

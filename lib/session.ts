@@ -1,5 +1,4 @@
 import type { SajuInput, SajuResult } from './saju-calculator';
-import { createSessionStore } from './session-store';
 
 export interface SajuSessionInput extends SajuInput {
   name: string;
@@ -26,7 +25,23 @@ function isSajuSession(v: unknown): v is SajuSession {
   );
 }
 
-const store = createSessionStore('saju-session', isSajuSession);
+const KEY = 'saju-session';
 
-export const saveSession = store.save;
-export const loadSession = store.load;
+export function saveSession(session: SajuSession): void {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(session));
+  } catch {
+    // 할당량 초과 또는 접근 불가 시 무시
+  }
+}
+
+export function loadSession(): SajuSession | null {
+  const raw = sessionStorage.getItem(KEY);
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isSajuSession(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}

@@ -76,24 +76,13 @@ export function indexToPillar(index: number): Pillar {
   return { gan, ji, ganElement: GAN_OHAENG[gan], jiElement: JI_OHAENG[ji] };
 }
 
-/** instantMs를 생략하면 그날 정오(한국 시각)를 기준으로 절기를 판정한다. */
-export function getYearPillar(
-  y: number,
-  m: number,
-  d: number,
-  instantMs: number = seoulToUtcMs({ year: y, month: m, day: d }, 12, 0)
-): Pillar {
-  const targetYear = instantMs < getIpchunMs(y) ? y - 1 : y;
+/** instantMs는 태어난 순간. 입춘 전이면 지난해의 연주다. */
+export function getYearPillar(year: number, instantMs: number): Pillar {
+  const targetYear = instantMs < getIpchunMs(year) ? year - 1 : year;
   return indexToPillar(targetYear - 4);
 }
 
-export function getMonthPillar(
-  y: number,
-  m: number,
-  d: number,
-  yearGan: string,
-  instantMs: number = seoulToUtcMs({ year: y, month: m, day: d }, 12, 0)
-): Pillar {
+export function getMonthPillar(yearGan: string, instantMs: number): Pillar {
   const monthJiIndex = getPreviousTerm(instantMs).jiIndex;
   const yearGanIndex = GAN.indexOf(yearGan as (typeof GAN)[number]);
   const inGanStart = OHODUN[yearGanIndex % 5]; // 인월 시작 月干 인덱스
@@ -218,8 +207,8 @@ function isTermDay(solar: YMD): boolean {
 export function calculateSaju(input: SajuInput): SajuResult {
   const { solar, instantMs, pillarDate, hour, adjustedTime } = resolveBirth(input);
 
-  const yearPillar = getYearPillar(solar.year, solar.month, solar.day, instantMs);
-  const monthPillar = getMonthPillar(solar.year, solar.month, solar.day, yearPillar.gan, instantMs);
+  const yearPillar = getYearPillar(solar.year, instantMs);
+  const monthPillar = getMonthPillar(yearPillar.gan, instantMs);
   const dayPillar = getDayPillar(pillarDate.year, pillarDate.month, pillarDate.day);
   const hourPillar = hour !== null ? getHourPillar(hour, dayPillar.gan) : null;
 

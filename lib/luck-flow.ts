@@ -7,7 +7,6 @@ import { getIpchunMs, getSolarTerms } from './solar-terms';
 export interface Luck {
   pillar: Pillar;
   sipsin: Sipsin;
-  relation: BranchRelation | null;
   summary: string;
 }
 
@@ -56,7 +55,7 @@ function readPillar(saju: SajuResult, pillar: Pillar, text: Record<Sipsin, strin
   const sipsin = getGanSipsin(saju.ilgan, pillar.gan);
   const relation = getBranchRelation(saju.day.ji, pillar.ji);
   const summary = relation ? `${text[sipsin]} ${RELATION_TEXT[relation]}` : text[sipsin];
-  return { pillar, sipsin, relation, summary };
+  return { pillar, sipsin, summary };
 }
 
 /** 입춘부터 이듬해 입춘 전까지를 한 해로 본 그해의 흐름(세운) */
@@ -74,7 +73,7 @@ export function getMonthLucks(saju: SajuResult, year: number): MonthLuck[] {
   const yearGan = indexToPillar(year - 4).gan;
   return getMonthStarts(year).map((startMs) => {
     const start = getKstDate(new Date(startMs));
-    const pillar = getMonthPillar(start.year, start.month, start.day, yearGan, startMs);
+    const pillar = getMonthPillar(yearGan, startMs);
     return { start, ...readPillar(saju, pillar, MONTH_TEXT) };
   });
 }

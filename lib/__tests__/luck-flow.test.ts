@@ -10,7 +10,6 @@ describe('getYearLuck', () => {
     const luck = getYearLuck(saju, 2026);
     expect(name(luck)).toBe('丙午');
     expect(luck.sipsin).toBe('식신');
-    expect(luck.relation).toBe('삼합');
     expect(luck.summary).toMatch(/해예요/);
     expect(luck.summary).toMatch(/추진력이 붙어요/);
   });
