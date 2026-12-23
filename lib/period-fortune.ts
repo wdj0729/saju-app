@@ -125,39 +125,58 @@ const SIPSIN_TEXT: Record<Sipsin, SipsinText> = {
   },
 };
 
-const RELATION_TEXT: Record<BranchRelation, { summary: string; people: string; health?: string }> =
-  {
-    육합: {
-      summary: '마음이 잘 맞는 기운이 더해져 협력이 순조로워요.',
-      people: '손발이 맞는 사람이 나타나니 함께하는 일을 늘려보세요.',
-    },
-    삼합: {
-      summary: '여러 힘이 한 방향으로 모여 추진력이 붙어요.',
-      people: '모임이나 팀에서 내 역할이 커져요.',
-    },
-    충: {
-      summary: '변동의 기운이 있으니 일정에 여유를 두세요.',
-      people: '가까운 사람과 의견이 엇갈릴 수 있으니 한 번 더 들어주세요.',
-      health: '이동 중에는 서두르지 말고 안전을 먼저 챙기세요.',
-    },
-    형: {
-      summary: '작은 마찰이 생기기 쉬우니 확인을 한 번 더 하세요.',
-      people: '사소한 말이 오해가 될 수 있으니 부드럽게 표현해 보세요.',
-    },
-    원진: {
-      summary: '괜히 예민해질 수 있으니 마음을 느긋하게 가지세요.',
-      people: '이유 없이 서운해질 수 있어요. 혼자 짐작하지 말고 물어보세요.',
-    },
-    해: {
-      summary: '사소한 방해가 있을 수 있으니 중요한 일부터 끝내세요.',
-      people: '남의 말을 옮기는 일은 피하는 편이 좋아요.',
-    },
-  };
+export const RELATION_TEXT: Record<
+  BranchRelation,
+  { summary: string; people: string; health?: string }
+> = {
+  육합: {
+    summary: '마음이 잘 맞는 기운이 더해져 협력이 순조로워요.',
+    people: '손발이 맞는 사람이 나타나니 함께하는 일을 늘려보세요.',
+  },
+  삼합: {
+    summary: '여러 힘이 한 방향으로 모여 추진력이 붙어요.',
+    people: '모임이나 팀에서 내 역할이 커져요.',
+  },
+  충: {
+    summary: '변동의 기운이 있으니 일정에 여유를 두세요.',
+    people: '가까운 사람과 의견이 엇갈릴 수 있으니 한 번 더 들어주세요.',
+    health: '이동 중에는 서두르지 말고 안전을 먼저 챙기세요.',
+  },
+  형: {
+    summary: '작은 마찰이 생기기 쉬우니 확인을 한 번 더 하세요.',
+    people: '사소한 말이 오해가 될 수 있으니 부드럽게 표현해 보세요.',
+  },
+  원진: {
+    summary: '괜히 예민해질 수 있으니 마음을 느긋하게 가지세요.',
+    people: '이유 없이 서운해질 수 있어요. 혼자 짐작하지 말고 물어보세요.',
+  },
+  해: {
+    summary: '사소한 방해가 있을 수 있으니 중요한 일부터 끝내세요.',
+    people: '남의 말을 옮기는 일은 피하는 편이 좋아요.',
+  },
+};
 
 export function getPeriodPillar(period: FortunePeriodKey, today: YMD): Pillar {
   const { year, month, day } = today;
   if (period === '오늘') return getDayPillar(year, month, day);
   return getMonthPillar(year, month, day, getYearPillar(year, month, day).gan);
+}
+
+const joinText = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
+
+/** 간지 하나를 일간(십성)·일지(합충)와 견주어 읽는다. */
+export function readPillar(
+  saju: SajuResult,
+  pillar: Pillar,
+  period: FortunePeriodKey
+): Pick<PeriodFortune, 'sipsin' | 'relation' | 'summary'> {
+  const sipsin = getGanSipsin(saju.ilgan, pillar.gan);
+  const relation = getBranchRelation(saju.day.ji, pillar.ji);
+  const summary = joinText(
+    SIPSIN_TEXT[sipsin].summary[period],
+    relation ? RELATION_TEXT[relation].summary : undefined
+  );
+  return { sipsin, relation, summary };
 }
 
 /** 해당 기간의 간지를 일간(십성)·일지(합충)와 견주어 만든 기본 운세 */
@@ -167,22 +186,20 @@ export function getPeriodFortune(
   today: YMD
 ): PeriodFortune {
   const pillar = getPeriodPillar(period, today);
-  const sipsin = getGanSipsin(saju.ilgan, pillar.gan);
-  const relation = getBranchRelation(saju.day.ji, pillar.ji);
+  const { sipsin, relation, summary } = readPillar(saju, pillar, period);
   const text = SIPSIN_TEXT[sipsin];
   const extra = relation ? RELATION_TEXT[relation] : null;
-  const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
 
   return {
     pillar,
     sipsin,
     relation,
-    summary: join(text.summary[period], extra?.summary),
+    summary,
     details: {
       흐름: text.flow,
       재물: text.money,
-      건강: join(text.health, extra?.health),
-      인간관계: join(text.people, extra?.people),
+      건강: joinText(text.health, extra?.health),
+      인간관계: joinText(text.people, extra?.people),
     },
   };
 }

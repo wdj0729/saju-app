@@ -8,7 +8,6 @@ import { makeBirthKey } from '@/lib/birth';
 import { toSajuInput } from '@/lib/birth-form';
 import { analyzeStructure } from '@/lib/saju-structure';
 import { getSajuSummary } from '@/lib/saju-summary';
-import { GAN_OHAENG } from '@/lib/saju-data';
 import { getFortuneYear } from '@/lib/constants';
 import { saveProfile, isProfileSaved } from '@/lib/profiles';
 import { encodeSajuShare } from '@/lib/saju-share';
@@ -24,6 +23,7 @@ import SinsalCard from '@/components/SinsalCard';
 import SajuChat from '@/components/SajuChat';
 import DaewoonChart from '@/components/DaewoonChart';
 import AiSections from '@/components/AiSections';
+import ResultShortcuts, { ShortcutSection } from '@/components/ResultShortcuts';
 import ShareButton from '@/components/ShareButton';
 import BackButton from '@/components/BackButton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
@@ -152,6 +152,7 @@ export default function SajuResultContent() {
           {isSaved ? '✓ 저장됨' : '💾 저장'}
         </button>
       </header>
+      <ResultShortcuts />
 
       <div className="flex flex-col gap-6 px-4 py-6 flex-1">
         {!isSaved && (
@@ -160,7 +161,9 @@ export default function SajuResultContent() {
           </p>
         )}
         {summary && <SajuSummaryCard summary={summary} />}
-        <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
+        <ShortcutSection label="만세력">
+          <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
+        </ShortcutSection>
 
         {result.adjustedTime && (
           <p className="text-xs text-muted text-center">
@@ -176,17 +179,19 @@ export default function SajuResultContent() {
 
         <IljuCard gan={result.day.gan} ji={result.day.ji} />
 
-        <div className="bg-card rounded-2xl p-4">
-          <p className="text-xs text-muted mb-3">🤖 AI 심층 분석</p>
-          <AiSections
-            sections={sections}
-            activeSection={activeSection}
-            isStreaming={isStreaming}
-            aiError={aiError}
-            onRequest={handleAiRequest}
-            onAbort={abort}
-          />
-        </div>
+        <ShortcutSection label="AI 풀이">
+          <div className="bg-card rounded-2xl p-4">
+            <p className="text-xs text-muted mb-3">🤖 AI 심층 분석</p>
+            <AiSections
+              sections={sections}
+              activeSection={activeSection}
+              isStreaming={isStreaming}
+              aiError={aiError}
+              onRequest={handleAiRequest}
+              onAbort={abort}
+            />
+          </div>
+        </ShortcutSection>
 
         {sajuInput && <SajuChat birth={sajuInput} gender={input.gender} />}
 
@@ -195,12 +200,14 @@ export default function SajuResultContent() {
         <SinsalCard saju={result} />
 
         {daewoon && (
-          <DaewoonChart
-            result={daewoon}
-            currentAge={currentAge}
-            ilganElement={GAN_OHAENG[result.ilgan]}
-            birthYear={birthYear}
-          />
+          <ShortcutSection label="대운">
+            <DaewoonChart
+              result={daewoon}
+              currentAge={currentAge}
+              saju={result}
+              birthYear={birthYear}
+            />
+          </ShortcutSection>
         )}
       </div>
 
