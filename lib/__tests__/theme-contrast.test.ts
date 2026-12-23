@@ -47,10 +47,8 @@ it.each([
     ...['primary', 'muted', 'accent', ...OHAENG].flatMap((text) =>
       plain.map((background) => ({ text, background }))
     ),
-    // 만세력 표: 지지의 오행이 바탕이고, 천간은 어느 오행이든 올 수 있다.
-    ...['primary', 'muted', ...OHAENG].flatMap((text) =>
-      OHAENG.map((name) => ({ text, background: tint(name, 'base', 0.1) }))
-    ),
+    // 만세력 표: 오행 색으로 채운 칸에 화면 바탕색으로 글자를 쓴다.
+    ...OHAENG.map((name) => ({ text: 'base', background: { name, value: rgb(name) } })),
     // 운세 캘린더의 좋은 날
     ...['primary', 'muted', 'mok'].map((text) => ({
       text,

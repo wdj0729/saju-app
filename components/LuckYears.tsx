@@ -58,12 +58,18 @@ function LuckCell({
 
 interface LuckYearsProps {
   saju: SajuResult;
+  birthYear: number;
   startYear: number;
   isCurrentDaewoon: boolean;
 }
 
 /** 대운 10년을 연도별로 보여주고, 연도를 누르면 그해의 열두 달을 펼친다. */
-export default function LuckYears({ saju, startYear, isCurrentDaewoon }: LuckYearsProps) {
+export default function LuckYears({
+  saju,
+  birthYear,
+  startYear,
+  isCurrentDaewoon,
+}: LuckYearsProps) {
   const [current] = useState(() => getCurrentLuck(Date.now()));
   const [openYear, setOpenYear] = useState<number | null>(null);
   const [monthIndex, setMonthIndex] = useState<number | null>(null);
@@ -112,6 +118,10 @@ export default function LuckYears({ saju, startYear, isCurrentDaewoon }: LuckYea
         <div className="mt-4">
           <p className="text-sm font-semibold text-primary mb-1">
             {opened.year}년 {formatGanji(opened.luck.pillar.gan, opened.luck.pillar.ji)}
+            <span className="font-normal text-muted">
+              {' '}
+              · 만 {opened.year - birthYear}세가 되는 해
+            </span>
           </p>
           <p className="text-sm text-muted leading-relaxed mb-3">{opened.luck.summary}</p>
           <div

@@ -70,6 +70,50 @@ describe('사주 결과', () => {
     expect(chart.getByText(/기\(己\)를 넣어/)).toBeInTheDocument();
   });
 
+  it('만세력 위에 누구의 사주인지 보여준다', () => {
+    open({ name: '' });
+    render(<SajuResultContent />);
+    const chart = within(screen.getByRole('region', { name: '만세력' }));
+    expect(chart.getByText('1990.03.10 양력 · 사시(09~11시) · 여 · 만 36세')).toBeInTheDocument();
+  });
+
+  it('여덟 글자를 저마다의 오행 색으로 채운다', () => {
+    open();
+    render(<SajuResultContent />);
+    const chart = within(screen.getByRole('region', { name: '만세력' }));
+    // 일주 甲戌: 윗글자는 나무, 아랫글자는 흙
+    expect(chart.getByText('甲').parentElement).toHaveClass('bg-mok');
+    expect(chart.getByText('戌').parentElement).toHaveClass('bg-to');
+    expect(chart.getByText('庚').parentElement).toHaveClass('bg-geum');
+  });
+
+  it('자세히 보기를 펼쳐 두면 다음에도 펼쳐져 있고, 접으면 접혀 있다', () => {
+    open();
+    const { unmount } = render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /자세히 보기/ }));
+    unmount();
+
+    const second = render(<SajuResultContent />);
+    expect(screen.getByRole('heading', { name: '지장간' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /자세히 보기/ }));
+    second.unmount();
+
+    render(<SajuResultContent />);
+    expect(screen.queryByRole('heading', { name: '지장간' })).not.toBeInTheDocument();
+  });
+
+  it('저장할 수 없는 브라우저에서도 자세히 보기가 펼쳐진다', () => {
+    open();
+    const blocked = () => {
+      throw new Error('SecurityError');
+    };
+    render(<SajuResultContent />);
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    fireEvent.click(screen.getByRole('button', { name: /자세히 보기/ }));
+    setItem.mockRestore();
+    expect(screen.getByRole('heading', { name: '지장간' })).toBeInTheDocument();
+  });
+
   it('태어난 시를 몰라도 만세력을 자세히 볼 수 있다', () => {
     open({ hour: null });
     render(<SajuResultContent />);
@@ -136,6 +180,13 @@ describe('사주 결과', () => {
     fireEvent.click(months.getByRole('button', { name: /^2026년 2월 4일부터 경인/ }));
     expect(months.getByRole('button', { pressed: true })).toHaveAccessibleName(/경인/);
     expect(screen.getByText(/달이에요/)).toBeInTheDocument();
+  });
+
+  it('펼친 연도에 그해 나이를 보여준다', () => {
+    open();
+    render(<SajuResultContent />);
+    fireEvent.click(screen.getByRole('button', { name: /^2026년/ }));
+    expect(screen.getByText(/2026년 병오\(丙午\)/)).toHaveTextContent('만 36세가 되는 해');
   });
 
   it('다른 대운을 고르면 펼친 연도가 닫히고 그 대운의 연도로 바뀐다', () => {
