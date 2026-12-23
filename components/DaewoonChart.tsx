@@ -148,6 +148,7 @@ function DaewoonChart({ result, currentAge, saju, birthYear }: DaewoonChartProps
       <LuckYears
         key={selectedIdx}
         saju={saju}
+        birthYear={birthYear}
         startYear={birthYear + selected.startAge}
         isCurrentDaewoon={isCurrentSelected}
       />

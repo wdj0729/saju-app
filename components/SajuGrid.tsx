@@ -3,7 +3,8 @@
 import { memo, useState } from 'react';
 import type { Pillar } from '@/lib/saju-calculator';
 import type { Ohaeng } from '@/lib/saju-data';
-import { OHAENG_TEXT } from '@/lib/constants';
+import { OHAENG_BAR } from '@/lib/constants';
+import { loadDetailsOpen, saveDetailsOpen } from '@/lib/chart-view';
 import { OHAENG_NAME, formatIlgan, readGanjiChar } from '@/lib/ganji-label';
 import { getGanSipsin, getJiSipsin, SIPSIN_MEANING } from '@/lib/sipsin';
 import ChartDetails from './ChartDetails';
@@ -15,30 +16,23 @@ interface SajuGridProps {
   hour: Pillar | null;
 }
 
-const OHAENG_BG: Record<Ohaeng, string> = {
-  목: 'bg-mok/10',
-  화: 'bg-hwa/10',
-  토: 'bg-to/10',
-  금: 'bg-geum/10',
-  수: 'bg-su/10',
-};
-
+/** 오행 색으로 채운 한 글자. 글자는 화면 바탕색으로 써서 두 화면에서 모두 또렷하다. */
 function Character({ char, element }: { char: string; element: Ohaeng }) {
   return (
-    <>
-      <span className={`font-serif text-3xl font-bold leading-none ${OHAENG_TEXT[element]}`}>
-        {char}
-      </span>
-      <span className="text-xs text-primary mt-1">
+    <div
+      className={`w-full flex flex-col items-center gap-1 rounded-xl py-2.5 text-[color:var(--color-base)] ${OHAENG_BAR[element]}`}
+    >
+      <span className="font-serif text-4xl font-bold leading-none">{char}</span>
+      <span className="text-xs font-medium">
         {readGanjiChar(char)}·{OHAENG_NAME[element]}
       </span>
-    </>
+    </div>
   );
 }
 
 function SajuGrid({ year, month, day, hour }: SajuGridProps) {
   const [showGlossary, setShowGlossary] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(loadDetailsOpen);
   const data = [
     { label: '시', pillar: hour },
     { label: '일', pillar: day },
@@ -63,25 +57,21 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-4 gap-2 w-full">
         {data.map(({ label, pillar }) => (
-          <div
-            key={label}
-            className={`flex flex-col items-center rounded-xl px-1 py-3 ${
-              pillar ? OHAENG_BG[pillar.jiElement] : 'bg-card'
-            }`}
-          >
-            <span className="text-xs text-muted mb-2">{label}</span>
+          <div key={label} className="flex flex-col items-center gap-1">
+            <span className="text-xs text-muted">{label}</span>
             {pillar ? (
               <>
-                <span className="text-xs text-muted mb-1">
+                <span
+                  className={`text-xs ${label === '일' ? 'font-bold text-accent' : 'text-primary'}`}
+                >
                   {label === '일' ? '나' : getGanSipsin(day.gan, pillar.gan)}
                 </span>
                 <Character char={pillar.gan} element={pillar.ganElement} />
-                <span className="h-2" />
                 <Character char={pillar.ji} element={pillar.jiElement} />
-                <span className="text-xs text-muted mt-1">{getJiSipsin(day.gan, pillar.ji)}</span>
+                <span className="text-xs text-primary">{getJiSipsin(day.gan, pillar.ji)}</span>
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center">
+              <div className="w-full flex-1 flex flex-col items-center justify-center rounded-xl bg-card">
                 <span className="text-3xl font-bold text-muted leading-none">?</span>
                 <span className="text-xs text-muted mt-2">모름</span>
               </div>
@@ -101,7 +91,10 @@ function SajuGrid({ year, month, day, hour }: SajuGridProps) {
         </button>
         <button
           type="button"
-          onClick={() => setShowDetails((prev) => !prev)}
+          onClick={() => {
+            saveDetailsOpen(!showDetails);
+            setShowDetails(!showDetails);
+          }}
           aria-expanded={showDetails}
           className="min-h-11 px-3 text-xs text-muted hover:text-primary transition-colors"
         >

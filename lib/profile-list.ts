@@ -1,3 +1,4 @@
+import { formatCalendar, formatDate } from './birth-label';
 import { calcMadeAge } from './daewoon';
 import { formatIlgan } from './ganji-label';
 import type { Profile } from './profiles';
@@ -15,19 +16,13 @@ function getAge({ year, month, day, isLunar, isLeapMonth }: Profile): number | n
   }
 }
 
-function formatDate({ year, month, day }: Profile): string {
-  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('.');
-}
-
 /** 1990.03.10 양력 · 만 36세 · 갑목(甲) */
 export function formatProfileSummary(profile: Profile): string {
-  const { isLunar, isLeapMonth, ilgan } = profile;
-  const calendar = isLunar ? (isLeapMonth ? '음력 윤달' : '음력') : '양력';
   const age = getAge(profile);
   return [
-    `${formatDate(profile)} ${calendar}`,
+    `${formatDate(profile)} ${formatCalendar(profile)}`,
     age === null ? null : `만 ${age}세`,
-    formatIlgan(ilgan),
+    formatIlgan(profile.ilgan),
   ]
     .filter(Boolean)
     .join(' · ');

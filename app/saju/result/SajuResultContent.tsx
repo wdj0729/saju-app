@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { loadSession } from '@/lib/session';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
+import { formatBirth } from '@/lib/birth-label';
 import { toSajuInput } from '@/lib/birth-form';
 import { analyzeStructure } from '@/lib/saju-structure';
 import { getSajuSummary } from '@/lib/saju-summary';
@@ -162,6 +163,9 @@ export default function SajuResultContent() {
         )}
         {summary && <SajuSummaryCard summary={summary} />}
         <ShortcutSection label="만세력">
+          <p className="text-xs text-muted text-center leading-relaxed mb-3">
+            {formatBirth(input, result.solar)}
+          </p>
           <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
         </ShortcutSection>
 
