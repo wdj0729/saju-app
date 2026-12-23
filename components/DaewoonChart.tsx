@@ -4,7 +4,8 @@ import { memo, useState } from 'react';
 import type { DaewoonResult } from '@/lib/daewoon';
 import type { Ohaeng } from '@/lib/saju-data';
 import { getDaewoonInterpretation } from '@/lib/daewoon-text';
-import { OHAENG_TEXT, OHAENG_LABEL } from '@/lib/constants';
+import { OHAENG_TEXT } from '@/lib/constants';
+import { OHAENG_NAME, formatGanji, readGanjiChar } from '@/lib/ganji-label';
 
 interface DaewoonChartProps {
   result: DaewoonResult;
@@ -32,8 +33,9 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
 
   return (
     <div className="bg-card rounded-2xl p-4">
+      <p className="text-xs text-muted mb-1">🌊 10년마다 바뀌는 큰 흐름 · 대운</p>
       <p className="text-xs text-muted mb-4">
-        대운 (大運) · {direction} · 대운수 {daewoonSu}세
+        {daewoonSu}세부터 10년 단위로 바뀌어요 ({direction})
       </p>
 
       {/* 가로 스크롤 카드 행 */}
@@ -50,7 +52,7 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
               <button
                 key={pillar.gan + pillar.ji}
                 onClick={() => setSelectedIdx(i)}
-                aria-label={`${pillar.startAge}~${pillar.endAge}세 대운 ${pillar.gan}${pillar.ji}`}
+                aria-label={`${pillar.startAge}~${pillar.endAge}세 대운 ${formatGanji(pillar.gan, pillar.ji)}`}
                 aria-pressed={isSelected}
                 className="flex-shrink-0 rounded-xl p-2.5 text-center transition-all"
                 style={{
@@ -64,7 +66,7 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
               >
                 {isCurrent && (
                   <div
-                    className="text-[10px] text-center mb-1 leading-none"
+                    className="text-xs text-center mb-1 leading-none"
                     style={{ color: '#a0a0ff' }}
                   >
                     현재
@@ -78,10 +80,14 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
                 >
                   {pillar.ji}
                 </div>
-                <div className="text-muted mt-1.5" style={{ fontSize: '9px' }}>
-                  {pillar.startAge}~{pillar.endAge}
+                <div className="text-xs text-primary mt-1">
+                  {readGanjiChar(pillar.gan)}
+                  {readGanjiChar(pillar.ji)}
                 </div>
-                <div className="text-muted mt-0.5" style={{ fontSize: '9px' }}>
+                <div className="text-xs text-muted mt-1">
+                  {pillar.startAge}~{pillar.endAge}세
+                </div>
+                <div className="text-[11px] text-muted mt-0.5">
                   {birthYear + pillar.startAge}~{birthYear + pillar.endAge}
                 </div>
               </button>
@@ -128,12 +134,12 @@ function DaewoonChart({ result, currentAge, ilganElement, birthYear }: DaewoonCh
               {birthYear + selected.startAge} ~ {birthYear + selected.endAge}년
             </p>
             <p className="text-xs text-muted mt-0.5">
-              {selected.ganElement}({OHAENG_LABEL[selected.ganElement]}) · {selected.jiElement}(
-              {OHAENG_LABEL[selected.jiElement]})
+              {formatGanji(selected.gan, selected.ji)} · {OHAENG_NAME[selected.ganElement]}·
+              {OHAENG_NAME[selected.jiElement]}의 기운
             </p>
           </div>
         </div>
-        <p className="text-xs text-muted leading-relaxed mt-3">{interpretation.desc}</p>
+        <p className="text-sm text-muted leading-relaxed mt-3">{interpretation.desc}</p>
       </div>
     </div>
   );

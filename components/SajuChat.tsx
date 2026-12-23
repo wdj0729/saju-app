@@ -4,11 +4,11 @@ import { useState } from 'react';
 import type { SajuInput } from '@/lib/saju-calculator';
 import type { Gender } from '@/lib/birth';
 import { MAX_QUESTION_LENGTH } from '@/lib/chat';
-import { INPUT_CLASS } from '@/lib/constants';
+import { INPUT_CLASS, getFortuneYear } from '@/lib/constants';
 import { useSajuChat } from '@/hooks/useSajuChat';
 
-const SUGGESTIONS = [
-  '올해 이직해도 괜찮을까요?',
+const getSuggestions = () => [
+  `${getFortuneYear()}년에 이직해도 괜찮을까요?`,
   '나와 잘 맞는 사람은 어떤 사람이에요?',
   '돈을 모으려면 무엇을 조심해야 해요?',
 ];
@@ -45,7 +45,11 @@ export default function SajuChat({ birth, gender }: { birth: SajuInput; gender: 
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted">💬 내 사주에 물어보기</p>
         {messages.length > 0 && !isStreaming && (
-          <button type="button" onClick={reset} className="text-xs text-muted underline">
+          <button
+            type="button"
+            onClick={reset}
+            className="min-h-11 -my-3 px-2 text-xs text-muted underline"
+          >
             대화 지우기
           </button>
         )}
@@ -53,7 +57,7 @@ export default function SajuChat({ birth, gender }: { birth: SajuInput; gender: 
 
       {messages.length === 0 && question === null ? (
         <div className="flex flex-col gap-2 mb-3">
-          {SUGGESTIONS.map((s) => (
+          {getSuggestions().map((s) => (
             <button
               key={s}
               type="button"

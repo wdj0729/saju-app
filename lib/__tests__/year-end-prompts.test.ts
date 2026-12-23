@@ -1,0 +1,32 @@
+import { buildChatPrompt, buildSajuPrompt } from '../ai-prompts';
+import { parsePerson } from '../birth';
+
+const person = parsePerson({
+  birth: { year: 1991, month: 3, day: 14, hour: 9, isLunar: false },
+  gender: 'F',
+})!;
+const DECEMBER = { year: 2026, month: 12, day: 23 };
+const NOVEMBER = { year: 2026, month: 11, day: 23 };
+
+describe('연말 프롬프트', () => {
+  it('12월에는 다음 해를 중심으로 풀이한다', () => {
+    const prompt = buildSajuPrompt(person, DECEMBER).messages[0].content;
+    expect(prompt).toContain('2027년의 연주: 丁未');
+    expect(prompt).toContain('2027년을 중심으로');
+    expect(prompt).not.toContain('2026년의 연주');
+  });
+
+  it('11월까지는 올해를 풀이한다', () => {
+    const prompt = buildSajuPrompt(person, NOVEMBER).messages[0].content;
+    expect(prompt).toContain('2026년의 연주: 丙午');
+    expect(prompt).not.toContain('중심으로 쓰세요');
+  });
+
+  it('대화는 내년 간지를 알고, 12월에만 다가오는 해를 중심으로 답한다', () => {
+    const ask = (today: typeof DECEMBER) =>
+      buildChatPrompt(person, today, [{ role: 'user', content: '이직해도 될까요?' }]).system;
+    expect(ask(DECEMBER)).toContain('내년(2027년)의 연주: 丁未');
+    expect(ask(DECEMBER)).toContain('다가오는 2027년의 흐름을 중심으로');
+    expect(ask(NOVEMBER)).not.toContain('다가오는');
+  });
+});

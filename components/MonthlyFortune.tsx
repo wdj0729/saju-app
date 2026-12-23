@@ -43,7 +43,7 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
             key={m}
             onClick={() => setSelectedMonth(m)}
             aria-pressed={selectedMonth === m}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+            className={`shrink-0 px-3.5 min-h-10 rounded-full text-xs font-medium transition-colors ${
               selectedMonth === m
                 ? 'bg-primary-gradient text-white'
                 : 'bg-card text-muted hover:bg-card-hover'
@@ -58,7 +58,7 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
       {aiError && (
         <div>
           <p className="text-sm text-hwa mb-2">{aiError}</p>
-          <button onClick={requestAi} className="text-xs text-muted underline">
+          <button onClick={requestAi} className="min-h-11 text-xs text-muted underline">
             다시 시도
           </button>
         </div>
@@ -108,7 +108,10 @@ function MonthlyFortune(props: MonthlyFortuneInput) {
             </button>
           )}
           {!isStreaming && hasCachedResult && (
-            <button onClick={requestAi} className="mt-1 text-xs text-muted underline text-center">
+            <button
+              onClick={requestAi}
+              className="mt-1 min-h-11 text-xs text-muted underline text-center"
+            >
               다시 요청
             </button>
           )}

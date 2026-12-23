@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ILJU_TEXT } from '@/lib/ilju-text';
 import { ILJU_DETAIL } from '@/lib/ilju-detail';
 import type { IljuDetail } from '@/lib/ilju-detail';
+import { formatGanji } from '@/lib/ganji-label';
 
 interface IljuCardProps {
   gan: string;
@@ -24,10 +25,7 @@ export default function IljuCard({ gan, ji }: IljuCardProps) {
 
   return (
     <div className="bg-card rounded-2xl p-4">
-      <p className="text-xs text-muted mb-1">
-        일주 {gan}
-        {ji} · 기질
-      </p>
+      <p className="text-xs text-muted mb-1">타고난 기질 · {formatGanji(gan, ji, '일주')}</p>
       <p className="text-sm text-primary leading-relaxed">
         {ILJU_TEXT[key] ?? '일주 정보를 불러올 수 없어요.'}
       </p>
@@ -38,7 +36,7 @@ export default function IljuCard({ gan, ji }: IljuCardProps) {
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
-            className="mt-3 text-xs text-muted hover:text-primary transition-colors flex items-center gap-1"
+            className="mt-1 -mb-2 min-h-11 text-xs text-muted hover:text-primary transition-colors flex items-center gap-1"
           >
             일주론 더 보기
             <span aria-hidden="true">{expanded ? '∧' : '∨'}</span>

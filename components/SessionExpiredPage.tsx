@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { reloadSession } from '@/hooks/useSessionOrRedirect';
+import { formatIlgan } from '@/lib/ganji-label';
 import { loadProfiles, profileToSessionInput } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
 import { calculateSaju } from '@/lib/saju-calculator';
@@ -11,11 +13,16 @@ import { saveSession } from '@/lib/session';
 interface SessionExpiredPageProps {
   redirectPath: string;
   redirectLabel?: string;
+  title?: string;
+  /** 궁합처럼 프로필 하나로 바로 볼 수 없는 화면에서는 끈다. */
+  showProfiles?: boolean;
 }
 
 export default function SessionExpiredPage({
   redirectPath,
-  redirectLabel = '다시 입력하기',
+  redirectLabel = '생년월일 입력하기',
+  title = '먼저 생년월일을 알려주세요',
+  showProfiles = true,
 }: SessionExpiredPageProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -39,7 +46,7 @@ export default function SessionExpiredPage({
       const result = calculateSaju(input);
       saveSession({ input, result });
       setLoadingId(null);
-      router.refresh();
+      reloadSession();
     } catch (err: unknown) {
       console.error('프로필 사주 계산 실패:', err);
       setLoadingId(null);
@@ -47,7 +54,7 @@ export default function SessionExpiredPage({
     }
   }
 
-  if (profiles.length > 0) {
+  if (showProfiles && profiles.length > 0) {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen px-6 gap-4">
         <span className="text-4xl" aria-hidden="true">
@@ -76,7 +83,7 @@ export default function SessionExpiredPage({
                   {profile.name || '이름 없음'}
                 </p>
                 <p className={`text-xs ${i === 0 ? 'text-white/70' : 'text-muted'}`}>
-                  {profile.ilgan} 일간
+                  {formatIlgan(profile.ilgan)}
                 </p>
               </div>
               <span
@@ -108,11 +115,11 @@ export default function SessionExpiredPage({
       <span className="text-4xl" aria-hidden="true">
         🔮
       </span>
-      <h1 className="text-base font-semibold text-primary">세션이 만료됐어요</h1>
+      <h1 className="text-base font-semibold text-primary">{title}</h1>
       <p className="text-sm text-muted leading-relaxed">
-        생년월일을 다시 입력하면
+        한 번만 입력하면
         <br />
-        결과를 볼 수 있어요
+        바로 결과를 볼 수 있어요
       </p>
       <Link
         href={redirectPath}

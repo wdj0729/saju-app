@@ -2,14 +2,14 @@
 
 import type { ReactNode } from 'react';
 import { INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
-import { getMaxDay, normalizeBirthForm, type BirthFormValue } from '@/lib/birth-form';
+import { getMaxDay, normalizeBirthForm, type BirthDraft } from '@/lib/birth-form';
 import { hasLeapMonth } from '@/lib/korean-lunar';
 import DateInput from './DateInput';
 import HourInput from './HourInput';
 
 interface PersonInputFieldsProps {
-  value: BirthFormValue;
-  onChange: (value: BirthFormValue) => void;
+  value: BirthDraft;
+  onChange: (value: BirthDraft) => void;
   showOptionalHints?: boolean;
   namePlaceholder?: string;
   compact?: boolean;
@@ -32,7 +32,7 @@ export default function PersonInputFields({
   label,
   profileChips,
 }: PersonInputFieldsProps) {
-  const update = (patch: Partial<BirthFormValue>) =>
+  const update = (patch: Partial<BirthDraft>) =>
     onChange(normalizeBirthForm({ ...value, ...patch }));
   const optionClass = (selected: boolean) =>
     `flex-1 ${compact ? 'py-2' : 'py-2.5'} rounded-xl text-sm font-medium transition-colors disabled:opacity-40 ${
@@ -59,6 +59,7 @@ export default function PersonInputFields({
             <button
               key={g}
               type="button"
+              aria-pressed={value.gender === g}
               onClick={() => update({ gender: g })}
               className={optionClass(value.gender === g)}
             >
@@ -74,7 +75,12 @@ export default function PersonInputFields({
             <button
               key={calendarLabel}
               type="button"
-              disabled={isLeapMonth && !hasLeapMonth(value.year, value.month)}
+              disabled={
+                isLeapMonth &&
+                (value.year === null ||
+                  value.month === null ||
+                  !hasLeapMonth(value.year, value.month))
+              }
               onClick={() => update({ isLunar, isLeapMonth })}
               className={optionClass(
                 value.isLunar === isLunar && (value.isLeapMonth ?? false) === isLeapMonth

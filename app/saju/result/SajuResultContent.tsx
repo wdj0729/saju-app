@@ -6,10 +6,10 @@ import { loadSession } from '@/lib/session';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
 import { toSajuInput } from '@/lib/birth-form';
-import { getKstDate } from '@/lib/kst';
 import { analyzeStructure } from '@/lib/saju-structure';
 import { GAN_OHAENG, JI_OHAENG } from '@/lib/saju-data';
-import { OHAENG_TEXT } from '@/lib/constants';
+import { OHAENG_TEXT, getFortuneYear } from '@/lib/constants';
+import { formatGanji } from '@/lib/ganji-label';
 import { getYearPillar } from '@/lib/saju-calculator';
 import type { Ohaeng } from '@/lib/saju-data';
 import { getSeunInterpretation } from '@/lib/seun-text';
@@ -35,21 +35,19 @@ import { SajuResultSkeleton } from './SajuResultSkeleton';
 
 const SeunSection = memo(function SeunSection({
   ilganElement,
-  todayYear,
-  todayMonth,
-  todayDate,
+  year,
 }: {
   ilganElement: Ohaeng;
-  todayYear: number;
-  todayMonth: number;
-  todayDate: number;
+  year: number;
 }) {
-  const seun = getYearPillar(todayYear, todayMonth, todayDate);
+  const seun = getYearPillar(year, 6, 1);
   const relation = getSeunInterpretation(ilganElement, GAN_OHAENG[seun.gan]);
 
   return (
     <div className="bg-card rounded-2xl p-4">
-      <p className="text-xs text-muted mb-3">세운 (歲運) · {todayYear}년</p>
+      <p className="text-xs text-muted mb-3">
+        📅 {year}년의 흐름 · {formatGanji(seun.gan, seun.ji, '년')}
+      </p>
       <div className="flex items-center gap-4">
         <div className="text-center">
           <div
@@ -64,8 +62,8 @@ const SeunSection = memo(function SeunSection({
           </div>
         </div>
         <div className="flex-1">
-          <p className="text-xs font-semibold text-primary mb-0.5">{relation.label}</p>
-          <p className="text-xs text-muted leading-relaxed">{relation.desc}</p>
+          <p className="text-sm font-semibold text-primary mb-0.5">{relation.label}</p>
+          <p className="text-sm text-muted leading-relaxed">{relation.desc}</p>
         </div>
       </div>
     </div>
@@ -75,20 +73,21 @@ const SeunSection = memo(function SeunSection({
 export default function SajuResultContent() {
   const router = useRouter();
   const [isSaved, setIsSaved] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [linkStatus, setLinkStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
-  const cacheKey = useMemo(() => {
-    const s = loadSession();
-    if (!s) return undefined;
-    return makeAiCacheKey('saju', makeBirthKey(s.input, s.input.gender), getKstDate().year);
-  }, []);
-
-  const { sections, activeSection, isStreaming, aiError, request, abort } = useAiSections(cacheKey);
   const session = useSessionOrRedirect(loadSession, null, (s) =>
     setIsSaved(isProfileSaved(s.input))
   );
+  // 첫 화면부터 저장된 풀이를 보여주려고 세션을 직접 읽고, 프로필을 골라 세션이 바뀌면 다시 계산한다.
+  const cacheKey = useMemo(() => {
+    const s = session && session !== 'not-found' ? session : loadSession();
+    if (!s) return undefined;
+    return makeAiCacheKey('saju', makeBirthKey(s.input, s.input.gender), getFortuneYear());
+  }, [session]);
 
-  const [today] = useState(() => getKstDate());
+  const { sections, activeSection, isStreaming, aiError, request, abort } = useAiSections(cacheKey);
+
+  const [fortuneYear] = useState(() => getFortuneYear());
 
   const daewoon = useMemo(() => {
     if (!session || session === 'not-found' || !session.input.gender) return null;
@@ -147,18 +146,19 @@ export default function SajuResultContent() {
     const url = `${window.location.origin}/saju/share#d=${encoded}`;
     navigator.clipboard.writeText(url).then(
       () => {
-        setLinkCopied(true);
-        setTimeout(() => setLinkCopied(false), 2000);
+        setLinkStatus('copied');
+        setTimeout(() => setLinkStatus('idle'), 2000);
       },
       () => {
-        // clipboard 접근 거부 또는 HTTPS 미지원 — silent fail
+        // clipboard 접근 거부 또는 HTTPS 미지원
+        setLinkStatus('failed');
       }
     );
   }, [session]);
 
   const docTitle =
     session && session !== 'not-found'
-      ? `${session.input.name ? `${session.input.name}의 사주` : '사주 결과'} · ${session.result.ilgan} 일간 — 사주팔자`
+      ? `${session.input.name ? `${session.input.name}의 사주` : '사주 결과'} — 사주팔자`
       : undefined;
   useDocumentTitle(docTitle);
 
@@ -170,12 +170,26 @@ export default function SajuResultContent() {
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
-        <BackButton href="/saju" label="다시 입력하기" />
-        <h1 className="text-sm font-semibold text-primary">{displayName}</h1>
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
+        <BackButton href="/saju?edit=1" label="다시 입력하기" />
+        <h1 className="flex-1 min-w-0 truncate text-sm font-semibold text-primary">
+          {displayName}
+        </h1>
+        <button
+          onClick={handleSave}
+          disabled={isSaved}
+          className="shrink-0 min-h-10 px-3 rounded-xl bg-card text-primary text-sm font-medium hover:bg-card-hover transition-colors disabled:text-muted"
+        >
+          {isSaved ? '✓ 저장됨' : '💾 저장'}
+        </button>
       </header>
 
       <div className="flex flex-col gap-6 px-4 py-6 flex-1">
+        {!isSaved && (
+          <p className="text-xs text-muted text-center -mb-2">
+            저장해 두면 다음에 다시 입력하지 않아도 돼요.
+          </p>
+        )}
         <SajuGrid year={result.year} month={result.month} day={result.day} hour={result.hour} />
 
         {result.adjustedTime && (
@@ -193,24 +207,6 @@ export default function SajuResultContent() {
         <IljuCard gan={result.day.gan} ji={result.day.ji} />
 
         <div className="bg-card rounded-2xl p-4">
-          <p className="text-xs text-muted mb-4">오행 분포</p>
-          <OhaengChart ohaeng={result.ohaeng} />
-        </div>
-
-        {structure && <SajuStructureCard structure={structure} />}
-
-        {structure && <OhaengAdvice target={structure.yongsin} />}
-
-        <SinsalCard saju={result} />
-
-        <SeunSection
-          ilganElement={GAN_OHAENG[result.ilgan]}
-          todayYear={today.year}
-          todayMonth={today.month}
-          todayDate={today.day}
-        />
-
-        <div className="bg-card rounded-2xl p-4">
           <p className="text-xs text-muted mb-3">🤖 AI 심층 분석</p>
           <AiSections
             sections={sections}
@@ -223,6 +219,19 @@ export default function SajuResultContent() {
         </div>
 
         {sajuInput && <SajuChat birth={sajuInput} gender={input.gender} />}
+
+        <div className="bg-card rounded-2xl p-4">
+          <p className="text-xs text-muted mb-4">오행 분포</p>
+          <OhaengChart ohaeng={result.ohaeng} />
+        </div>
+
+        {structure && <SajuStructureCard structure={structure} />}
+
+        {structure && <OhaengAdvice target={structure.yongsin} />}
+
+        <SinsalCard saju={result} />
+
+        <SeunSection ilganElement={GAN_OHAENG[result.ilgan]} year={fortuneYear} />
 
         {daewoon && (
           <DaewoonChart
@@ -249,27 +258,18 @@ export default function SajuResultContent() {
             💫 오늘 운세
           </button>
         </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/compatibility')}
-            className="flex-1 py-3 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
-          >
-            💑 궁합 보기
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaved}
-            className="bg-card text-muted py-3 px-4 rounded-2xl hover:bg-card-hover transition-colors disabled:opacity-50"
-            aria-label="프로필 저장"
-          >
-            {isSaved ? '✓' : '💾'}
-          </button>
+        <button
+          onClick={() => router.push('/compatibility')}
+          className="py-3 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
+        >
+          💑 이 사주로 궁합 보기
+        </button>
+        <div className="grid grid-cols-2 gap-3 items-start">
           <button
             onClick={handleLinkShare}
-            className="bg-card text-muted py-3 px-4 rounded-2xl hover:bg-card-hover transition-colors"
-            aria-label="링크 복사"
+            className="bg-card text-muted text-sm font-medium py-3 px-4 rounded-2xl hover:bg-card-hover transition-colors"
           >
-            {linkCopied ? '✓' : '🔗'}
+            {linkStatus === 'copied' ? '✓ 복사했어요' : '🔗 링크 복사'}
           </button>
           <ShareButton
             cardProps={{
@@ -288,6 +288,11 @@ export default function SajuResultContent() {
             shareTitle="내 사주 결과"
           />
         </div>
+        {linkStatus === 'failed' && (
+          <p role="alert" className="text-xs text-hwa text-center">
+            링크를 복사하지 못했어요. 브라우저의 복사 권한을 확인해주세요.
+          </p>
+        )}
       </div>
     </div>
   );

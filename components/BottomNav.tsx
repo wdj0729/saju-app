@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { loadSession } from '@/lib/session';
 
 type NavTab = '홈' | '사주' | '운세' | '궁합';
 
@@ -21,7 +22,16 @@ const TABS: { tab: NavTab; icon: string; href: string }[] = [
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const activeTab = getActiveTab(pathname);
+
+  /** 보던 사주가 있으면 빈 입력 화면 대신 그 결과로 돌아간다. 결과 화면에서 누르면 입력 화면으로 간다. */
+  function handleClick(e: React.MouseEvent, tab: NavTab) {
+    if (tab !== '사주' || pathname === '/saju/result') return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !loadSession()) return;
+    e.preventDefault();
+    router.push('/saju/result');
+  }
 
   return (
     <nav
@@ -35,6 +45,7 @@ export default function BottomNav() {
             <Link
               key={tab}
               href={href}
+              onClick={(e) => handleClick(e, tab)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab}
               className="flex-1 flex flex-col items-center gap-1 py-2 pb-3"
@@ -43,7 +54,7 @@ export default function BottomNav() {
                 {icon}
               </span>
               <span
-                className={`text-[10px] font-medium transition-colors ${
+                className={`text-xs font-medium transition-colors ${
                   isActive ? 'text-primary' : 'text-muted'
                 }`}
                 style={

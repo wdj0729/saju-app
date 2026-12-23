@@ -3,7 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { calcCompatibility, saveCompatSession } from '@/lib/compatibility';
+import {
+  calcCompatibility,
+  loadCompatSession,
+  saveCompatSession,
+  type CompatibilityPerson,
+} from '@/lib/compatibility';
+import { loadSession } from '@/lib/session';
 import { loadProfiles } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
 import { getPrefillA, clearPrefillA } from '@/lib/compatibility-prefill';
@@ -11,16 +17,22 @@ import {
   emptyBirthForm,
   profileToBirthForm,
   toSajuInput,
-  type BirthFormValue,
+  validateBirthForm,
+  type BirthDraft,
 } from '@/lib/birth-form';
+import { formatIlgan } from '@/lib/ganji-label';
 import BackButton from '@/components/BackButton';
 import PersonInputFields from '@/components/PersonInputFields';
+
+function personToForm({ input, name, gender }: CompatibilityPerson): BirthDraft {
+  return input ? profileToBirthForm({ ...input, name, gender }) : emptyBirthForm();
+}
 
 export default function CompatibilityLoader() {
   const router = useRouter();
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [formA, setFormA] = useState(emptyBirthForm);
-  const [formB, setFormB] = useState(emptyBirthForm);
+  const [formA, setFormA] = useState<BirthDraft>(emptyBirthForm);
+  const [formB, setFormB] = useState<BirthDraft>(emptyBirthForm);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -29,13 +41,30 @@ export default function CompatibilityLoader() {
     if (prefill) {
       clearPrefillA();
       setFormA(profileToBirthForm(prefill));
+      return;
     }
+    // ‘다시 입력하기’로 왔으면 두 사람 모두, 아니면 방금 본 사주를 내 정보로 채운다.
+    const isEditing = new URLSearchParams(window.location.search).get('edit') === '1';
+    const previous = isEditing ? loadCompatSession() : null;
+    if (previous) {
+      setFormA(personToForm(previous.personA));
+      setFormB(personToForm(previous.personB));
+      return;
+    }
+    const session = loadSession();
+    if (session) setFormA(profileToBirthForm(session.input));
   }, []);
 
   function handleSubmit() {
+    const a = validateBirthForm(formA);
+    const b = validateBirthForm(formB);
+    if (!a.value || !b.value) {
+      setError(a.error ? `나의 정보: ${a.error}` : `상대방 정보: ${b.error}`);
+      return;
+    }
     setError('');
     try {
-      const [personA, personB] = [formA, formB].map((form) => ({
+      const [personA, personB] = [a.value, b.value].map((form) => ({
         name: form.name,
         gender: form.gender,
         input: toSajuInput(form),
@@ -49,7 +78,7 @@ export default function CompatibilityLoader() {
     }
   }
 
-  function renderProfileChips(onSelect: (form: BirthFormValue) => void) {
+  function renderProfileChips(onSelect: (form: BirthDraft) => void) {
     if (profiles.length === 0) return undefined;
     return (
       <div>
@@ -60,9 +89,9 @@ export default function CompatibilityLoader() {
               key={profile.id}
               type="button"
               onClick={() => onSelect(profileToBirthForm(profile))}
-              className="bg-card-hover rounded-full px-3 py-1.5 text-xs text-primary"
+              className="bg-card-hover rounded-full px-3 min-h-10 text-xs text-primary"
             >
-              {profile.name || '이름 없음'} · {profile.ilgan}
+              {profile.name || '이름 없음'} · {formatIlgan(profile.ilgan)}
             </button>
           ))}
         </div>
@@ -72,7 +101,7 @@ export default function CompatibilityLoader() {
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
         <BackButton href="/" label="뒤로" />
         <h1 className="text-sm font-semibold text-primary">궁합 보기</h1>
       </header>
@@ -100,7 +129,11 @@ export default function CompatibilityLoader() {
           namePlaceholder="이름을 입력하세요"
         />
 
-        {error && <p className="text-sm text-hwa text-center">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-hwa text-center">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="px-4 pb-8 flex flex-col gap-3">

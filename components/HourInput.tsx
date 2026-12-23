@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { SIJIN, INPUT_CLASS, LABEL_CLASS } from '@/lib/constants';
 import { BIRTH_PLACES, isBirthPlace, type BirthPlace } from '@/lib/birth-places';
 import type { ZiRule } from '@/lib/saju-calculator';
+import type { TimeMode } from '@/lib/birth-form';
 
 export interface BirthTime {
   hour: number | null;
   minute?: number | null;
   place?: BirthPlace | null;
   ziRule?: ZiRule;
+  timeMode?: TimeMode;
 }
 
 interface HourInputProps {
@@ -17,11 +18,9 @@ interface HourInputProps {
   onChange: (patch: Partial<BirthTime>) => void;
 }
 
-type Mode = 'unknown' | 'sijin' | 'exact';
-
-const MODES: { mode: Mode; label: string }[] = [
+const MODES: { mode: TimeMode; label: string }[] = [
   { mode: 'exact', label: '정확한 시각' },
-  { mode: 'sijin', label: '시간대만 알아요' },
+  { mode: 'sijin', label: '시간대만' },
   { mode: 'unknown', label: '모름' },
 ];
 
@@ -33,24 +32,25 @@ export function clockHourToSijin(hour: number): number {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function getMode({ hour, minute }: BirthTime): Mode {
-  if (hour === null) return 'unknown';
+function getMode({ hour, minute, timeMode }: BirthTime): TimeMode {
+  if (hour === null) return timeMode ?? 'unknown';
   return minute === null || minute === undefined ? 'sijin' : 'exact';
 }
 
 export default function HourInput({ value, onChange }: HourInputProps) {
-  // 아직 시각을 고르지 않은 상태에서 어떤 입력 방식을 펼쳐 두었는지
-  const [pendingMode, setPendingMode] = useState<Mode | null>(null);
-  const mode = value.hour === null ? (pendingMode ?? 'unknown') : getMode(value);
+  const mode = getMode(value);
   // 출생지 보정으로 0시대도 전날 밤 11시대가 될 수 있어 자시 전체에서 묻는다.
   const isNearMidnight = value.hour === 23 || (mode === 'exact' && value.hour === 0);
 
-  function selectMode(next: Mode) {
-    setPendingMode(next);
+  function selectMode(next: TimeMode) {
     if (next === mode) return;
     // 정확한 시각에서 시간대로 바꿀 때는 해당하는 시진을 골라 둔다.
     const keepHour = next === 'sijin' && value.hour !== null;
-    onChange({ hour: keepHour ? clockHourToSijin(value.hour!) : null, minute: null });
+    onChange({
+      timeMode: next,
+      hour: keepHour ? clockHourToSijin(value.hour!) : null,
+      minute: null,
+    });
   }
 
   return (
@@ -78,11 +78,12 @@ export default function HourInput({ value, onChange }: HourInputProps) {
             aria-label="태어난 시각"
             value={value.hour === null ? '' : `${pad(value.hour)}:${pad(value.minute ?? 0)}`}
             onChange={(e) => {
+              // 시각을 지우면 이전 값으로 계산되지 않게 함께 비운다.
+              if (e.target.value === '') onChange({ timeMode: 'exact', hour: null, minute: null });
               const [h, m] = e.target.value.split(':').map(Number);
               if (Number.isInteger(h) && Number.isInteger(m)) onChange({ hour: h, minute: m });
             }}
             className={INPUT_CLASS}
-            style={{ colorScheme: 'dark' }}
           />
           <label className={LABEL_CLASS} style={{ marginBottom: 0 }}>
             태어난 지역

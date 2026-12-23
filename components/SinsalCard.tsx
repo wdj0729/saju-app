@@ -13,7 +13,7 @@ function SinsalCard({ saju }: SinsalCardProps) {
 
   return (
     <div className="bg-card rounded-2xl p-4">
-      <p className="text-xs text-muted mb-3">✨ 신살(神殺) 분석</p>
+      <p className="text-xs text-muted mb-3">✨ 타고난 특징 · 신살</p>
       {sinsals.length === 0 ? (
         <p className="text-sm text-muted">특별한 신살이 없는 균형 잡힌 사주예요</p>
       ) : (
@@ -22,10 +22,8 @@ function SinsalCard({ saju }: SinsalCardProps) {
             const entry = SINSAL_INFO[sinsal];
             return (
               <div key={sinsal}>
-                <p className="text-xs font-semibold text-primary mb-0.5">
-                  {sinsal}({entry.hanja})
-                </p>
-                <p className="text-xs text-muted">{entry.description}</p>
+                <p className="text-sm font-semibold text-primary mb-0.5">{sinsal}</p>
+                <p className="text-sm text-muted leading-relaxed">{entry.description}</p>
               </div>
             );
           })}

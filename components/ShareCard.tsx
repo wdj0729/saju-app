@@ -1,7 +1,8 @@
 'use client';
 import React from 'react';
 import type { Ohaeng } from '@/lib/saju-data';
-import { OHAENG_ORDER, OHAENG_LABEL, OHAENG_COLORS } from '@/lib/constants';
+import { OHAENG_ORDER, OHAENG_COLORS } from '@/lib/constants';
+import { OHAENG_NAME, formatIlgan } from '@/lib/ganji-label';
 
 type SajuCardProps = {
   type: 'saju';
@@ -69,10 +70,10 @@ function Badge() {
 
 function SajuInner({ name, ilgan, pillars, ohaeng }: SajuCardProps) {
   const cols = [
-    { label: '年', value: pillars.year, highlight: false },
-    { label: '月', value: pillars.month, highlight: false },
-    { label: '日', value: pillars.day, highlight: true },
-    { label: '時', value: pillars.hour ?? '?', highlight: false },
+    { label: '년', value: pillars.year, highlight: false },
+    { label: '월', value: pillars.month, highlight: false },
+    { label: '일', value: pillars.day, highlight: true },
+    { label: '시', value: pillars.hour ?? '?', highlight: false },
   ];
   const max = Math.max(...OHAENG_ORDER.map((k) => ohaeng[k] ?? 0), 1);
   return (
@@ -81,7 +82,7 @@ function SajuInner({ name, ilgan, pillars, ohaeng }: SajuCardProps) {
       <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
         {name ? `${name}의 사주` : '사주 결과'}
       </div>
-      <div style={{ fontSize: 11, color: '#9090a8', marginBottom: 16 }}>{ilgan} 일간</div>
+      <div style={{ fontSize: 11, color: '#9090a8', marginBottom: 16 }}>{formatIlgan(ilgan)}</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         {cols.map((c) => (
           <div
@@ -103,7 +104,7 @@ function SajuInner({ name, ilgan, pillars, ohaeng }: SajuCardProps) {
       <div style={{ width: '100%', marginBottom: 20 }}>
         {OHAENG_ORDER.map((k) => (
           <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <div style={{ fontSize: 10, color: '#9090a8', width: 14 }}>{OHAENG_LABEL[k]}</div>
+            <div style={{ fontSize: 10, color: '#9090a8', width: 24 }}>{OHAENG_NAME[k]}</div>
             <div
               style={{
                 flex: 1,
@@ -190,7 +191,7 @@ function CompatibilityInner({
             {avatarA}
           </div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#e8e8f0' }}>{nameA || '나'}</div>
-          <div style={{ fontSize: 10, color: '#9090a8', marginTop: 2 }}>{ilganA} 일간</div>
+          <div style={{ fontSize: 10, color: '#9090a8', marginTop: 2 }}>{formatIlgan(ilganA)}</div>
         </div>
 
         <div style={{ fontSize: 22 }}>💞</div>
@@ -222,7 +223,7 @@ function CompatibilityInner({
             {avatarB}
           </div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#e8e8f0' }}>{nameB || '상대'}</div>
-          <div style={{ fontSize: 10, color: '#9090a8', marginTop: 2 }}>{ilganB} 일간</div>
+          <div style={{ fontSize: 10, color: '#9090a8', marginTop: 2 }}>{formatIlgan(ilganB)}</div>
         </div>
       </div>
 
@@ -271,7 +272,7 @@ function FortuneInner({ name, ilgan, period, summary, date }: FortuneCardProps) 
       <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
         {name ? `${name}의 ${period} 운세` : `${period} 운세`}
       </div>
-      <div style={{ fontSize: 11, color: '#9090a8', marginBottom: 4 }}>{ilgan} 일간</div>
+      <div style={{ fontSize: 11, color: '#9090a8', marginBottom: 4 }}>{formatIlgan(ilgan)}</div>
       <div style={{ fontSize: 10, color: '#9090a8', marginBottom: 20 }}>{date}</div>
       <div
         style={{
