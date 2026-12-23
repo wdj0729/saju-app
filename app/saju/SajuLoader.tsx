@@ -17,9 +17,6 @@ import {
 import BackButton from '@/components/BackButton';
 import PersonInputFields from '@/components/PersonInputFields';
 
-/** 운세 화면에서 넘어온 경우 입력을 마치고 돌아갈 수 있는 화면 */
-const NEXT_PATHS = ['/fortune', '/fortune/yearly', '/fortune/calendar'];
-
 export default function SajuLoader() {
   const router = useRouter();
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -58,8 +55,7 @@ export default function SajuLoader() {
     if (!value) return;
     try {
       saveSession({ input: value, result: calculateSaju(value) });
-      const next = new URLSearchParams(window.location.search).get('next');
-      router.push(next && NEXT_PATHS.includes(next) ? next : '/saju/result');
+      router.push('/saju/result');
     } catch {
       setError('입력한 날짜를 확인해주세요.');
     }

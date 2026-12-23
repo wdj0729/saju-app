@@ -120,6 +120,16 @@ describe('저장 목록', () => {
     expect(stored()[1].favorite).toBe(true);
   });
 
+  it('프로필을 펼치면 사주와 궁합으로 갈 수 있다', () => {
+    save({ name: '가' });
+    render(<ProfilesContent />);
+    const row = within(screen.getByRole('list', { name: '저장된 프로필' }));
+    fireEvent.click(row.getByRole('button', { name: /^가 1990/ }));
+    expect(row.getByRole('button', { name: /사주/ })).toBeInTheDocument();
+    expect(row.getByRole('button', { name: /궁합/ })).toBeInTheDocument();
+    expect(row.queryByRole('button', { name: /운세|신년/ })).not.toBeInTheDocument();
+  });
+
   it('프로필이 다섯 개부터 검색할 수 있다', () => {
     save({ name: '가' }, { name: '나' }, { name: '다' }, { name: '라' });
     const { unmount } = render(<ProfilesContent />);

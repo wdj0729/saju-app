@@ -119,7 +119,7 @@ describe('한국 날짜', () => {
     expect(getKstDate(new Date('2026-01-01T15:30:00Z'))).toEqual({ year: 2026, month: 1, day: 2 });
   });
 
-  it('신년운세 연도도 한국 시각 12월 1일부터 바뀐다', () => {
+  it('흐름을 보는 해도 한국 시각 12월 1일부터 바뀐다', () => {
     expect(getFortuneYear(new Date('2026-11-30T14:59:00Z'))).toBe(2026);
     expect(getFortuneYear(new Date('2026-11-30T15:00:00Z'))).toBe(2027);
   });

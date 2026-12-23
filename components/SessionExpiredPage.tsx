@@ -61,7 +61,7 @@ export default function SessionExpiredPage({
           🔮
         </span>
         <div className="text-center">
-          <h1 className="text-base font-semibold text-primary mb-1">누구의 운세를 볼까요?</h1>
+          <h1 className="text-base font-semibold text-primary mb-1">누구의 사주를 볼까요?</h1>
           <p className="text-sm text-muted">프로필을 선택하면 바로 볼 수 있어요</p>
         </div>
         <div className="w-full max-w-sm flex flex-col gap-2">

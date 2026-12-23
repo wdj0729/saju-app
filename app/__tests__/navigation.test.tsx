@@ -67,9 +67,10 @@ describe('첫 화면', () => {
     expect(screen.getByRole('link', { name: '프로필 관리' })).toHaveAttribute('href', '/profiles');
   });
 
-  it('예전 사주 입력 주소는 첫 화면으로 보낸다', async () => {
+  it('예전 사주 입력 주소와 없앤 운세 주소는 첫 화면으로 보낸다', async () => {
     expect(await nextConfig.redirects?.()).toEqual([
       { source: '/saju', destination: '/', permanent: false },
+      { source: '/fortune/:path*', destination: '/', permanent: false },
     ]);
   });
 
@@ -113,17 +114,11 @@ describe('사주 입력', () => {
     expect(loadSession()).toBeNull();
   });
 
-  it.each([
-    ['/', '/saju/result'],
-    ['/?next=/fortune', '/fortune'],
-    ['/?next=/fortune/calendar', '/fortune/calendar'],
-    ['/?next=https://evil.example', '/saju/result'],
-  ])('%s에서 입력을 마치면 %s로 간다', (from, to) => {
-    window.history.replaceState(null, '', from);
+  it('입력을 마치면 사주 결과로 간다', () => {
     render(<SajuLoader />);
     fillForm();
     submit();
-    expect(push).toHaveBeenCalledWith(to);
+    expect(push).toHaveBeenCalledWith('/saju/result');
     expect(loadSession()?.input).toMatchObject({ gender: 'F', year: 1991, month: 3, day: 14 });
   });
 
@@ -194,17 +189,14 @@ it('궁합은 고른 프로필을 방금 본 사주보다 먼저 쓴다', () => 
 describe('결과가 없는 화면', () => {
   function Page() {
     const session = useSessionOrRedirect(loadSession, null);
-    if (session === 'not-found') return <SessionExpiredPage redirectPath="/?next=/fortune" />;
+    if (session === 'not-found') return <SessionExpiredPage redirectPath="/" />;
     return <p>{session?.input.name} 결과</p>;
   }
 
   it('처음 온 사람에게 만료됐다고 하지 않는다', () => {
     render(<Page />);
     expect(screen.queryByText(/만료/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute(
-      'href',
-      '/?next=/fortune'
-    );
+    expect(screen.getByRole('link', { name: '생년월일 입력하기' })).toHaveAttribute('href', '/');
   });
 
   it('저장된 프로필을 고르면 바로 결과로 바뀐다', async () => {

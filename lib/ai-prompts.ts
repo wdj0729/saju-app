@@ -4,11 +4,16 @@ import type { Person } from './birth';
 import { getBranchRelation, getStemRelation } from './branch-relations';
 import { FOLLOW_UP_MARKER } from './chat';
 import { calcCompatibility, type CompatRelation } from './compatibility';
-import { getFocusYear, getFortuneGanjee } from './constants';
+import { getFocusYear } from './constants';
 import { calcMadeAge, calculateDaewoon } from './daewoon';
 import type { YMD } from './kst';
-import { getPeriodPillar } from './period-fortune';
-import { getMonthPillar, getYearPillar, type Pillar, type SajuResult } from './saju-calculator';
+import {
+  getDayPillar,
+  getMonthPillar,
+  getYearPillar,
+  type Pillar,
+  type SajuResult,
+} from './saju-calculator';
 import { analyzeStructure } from './saju-structure';
 import { getSinsals } from './sinsal';
 import { getGanSipsin, getJiSipsin } from './sipsin';
@@ -81,21 +86,26 @@ function describePeriodPillar(label: string, pillar: Pillar, saju: SajuResult): 
 }
 
 function describeNow(saju: SajuResult, today: YMD): string[] {
-  const currentYearPillar = getYearPillar(today.year, today.month, today.day);
+  const { year, month, day } = today;
+  const currentYearPillar = getYearPillar(year, month, day);
   const lines = [
     describePeriodPillar(
-      `오늘(${today.year}년 ${today.month}월 ${today.day}일)의 일진`,
-      getPeriodPillar('오늘', today),
+      `오늘(${year}년 ${month}월 ${day}일)의 일진`,
+      getDayPillar(year, month, day),
       saju
     ),
-    describePeriodPillar('이번 달의 월주', getPeriodPillar('이달', today), saju),
+    describePeriodPillar(
+      '이번 달의 월주',
+      getMonthPillar(year, month, day, currentYearPillar.gan),
+      saju
+    ),
     describePeriodPillar('올해의 연주', currentYearPillar, saju),
   ];
   // 연주는 입춘에 바뀌므로 1월~입춘 전의 ‘올해의 연주’는 지난해 간지다.
   // 화면에는 달력의 올해 간지를 보여주므로 그것도 함께 알려준다.
-  const yearPillar = getYearPillar(today.year, 6, 1);
+  const yearPillar = getYearPillar(year, 6, 1);
   if (currentYearPillar.gan !== yearPillar.gan) {
-    lines.push(describePeriodPillar(`입춘부터 시작되는 ${today.year}년의 연주`, yearPillar, saju));
+    lines.push(describePeriodPillar(`입춘부터 시작되는 ${year}년의 연주`, yearPillar, saju));
   }
   return lines;
 }
@@ -146,95 +156,6 @@ export function buildSajuPrompt(person: Person, today: YMD): MessageStreamParams
     '',
     '[직업운]',
     '(잘 맞는 직업 분야와 이유, 지금 커리어에서 집중할 점)',
-  ]);
-}
-
-export function buildDailyPrompt(person: Person, today: YMD): MessageStreamParams {
-  return toParams([
-    ROLE,
-    GROUNDING,
-    '',
-    '사주 정보',
-    ...describePerson(person, today),
-    '',
-    '지금 들어오는 기운',
-    ...describeNow(person.saju, today),
-    '',
-    '위 사주에 오늘의 일진이 어떻게 작용하는지를 중심으로 오늘의 운세를 풀이해주세요.',
-    PLAIN_TONE,
-    SAFETY,
-    '총운, 재물, 건강, 인간관계 순서로 항목마다 2~3문장씩 쓰세요. 항목 이름은 "총운:"처럼 줄 맨 앞에 쓰고 항목 사이는 빈 줄로 나누세요. 별표(**)나 헤더(#) 같은 마크다운 기호는 쓰지 마세요.',
-  ]);
-}
-
-export function buildYearlyPrompt(person: Person, today: YMD, year: number): MessageStreamParams {
-  return toParams([
-    ROLE,
-    GROUNDING,
-    '',
-    '사주 정보',
-    ...describePerson(person, today),
-    describePeriodPillar(`${year}년의 연주`, getYearPillar(year, 6, 1), person.saju),
-    '',
-    `위 사주를 바탕으로 ${year}년 ${getFortuneGanjee(year)} 신년운세를 아래 5가지 항목으로 분석해주세요. 각 항목은 3~4문장으로 쓰세요.`,
-    PLAIN_TONE,
-    SAFETY,
-    formatRule('연애운'),
-    '',
-    '[총운]',
-    `(${year}년 전체 기운과 이 사람에게 어떤 한 해가 될지 핵심만)`,
-    '',
-    '[직업운]',
-    '(커리어·직장에서 주목할 흐름과 조언)',
-    '',
-    '[재물운]',
-    '(돈 흐름, 수입·지출의 특징과 조언)',
-    '',
-    '[건강운]',
-    '(건강에서 조심할 부분과 실천 가능한 관리법)',
-    '',
-    '[연애운]',
-    '(연애·관계에서의 흐름과 조언)',
-  ]);
-}
-
-export function buildMonthlyPrompt(
-  person: Person,
-  today: YMD,
-  year: number,
-  month: number
-): MessageStreamParams {
-  const yearPillar = getYearPillar(year, 6, 1);
-  // 절기는 매달 4~9일경에 바뀌므로 20일이면 그 달을 대표하는 월주가 된다.
-  const monthPillar = getMonthPillar(year, month, 20, getYearPillar(year, month, 20).gan);
-  return toParams([
-    ROLE,
-    GROUNDING,
-    '',
-    '사주 정보',
-    ...describePerson(person, today),
-    describePeriodPillar(`${year}년의 연주`, yearPillar, person.saju),
-    describePeriodPillar(`${year}년 ${month}월의 월주`, monthPillar, person.saju),
-    '',
-    `위 사주를 바탕으로 ${year}년 ${month}월 운세를 아래 5가지 항목으로 분석해주세요. 각 항목은 2~3문장으로 쓰세요.`,
-    PLAIN_TONE,
-    SAFETY,
-    formatRule('연애운'),
-    '',
-    '[총운]',
-    `(${month}월 전체 기운과 이 달의 핵심 흐름)`,
-    '',
-    '[직업운]',
-    '(커리어·직장에서 주목할 흐름과 조언)',
-    '',
-    '[재물운]',
-    '(돈 흐름과 조언)',
-    '',
-    '[건강운]',
-    '(건강에서 조심할 부분과 관리법)',
-    '',
-    '[연애운]',
-    '(연애·관계 흐름과 조언)',
   ]);
 }
 

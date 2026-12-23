@@ -30,13 +30,13 @@ describe('PageTransition', () => {
     );
     const before = screen.getByText('사주 내용').parentElement;
 
-    mockUsePathname.mockReturnValue('/fortune');
+    mockUsePathname.mockReturnValue('/compatibility');
     rerender(
       <PageTransition>
-        <p>운세 내용</p>
+        <p>궁합 내용</p>
       </PageTransition>
     );
-    expect(screen.getByText('운세 내용')).toBeInTheDocument();
-    expect(screen.getByText('운세 내용').parentElement).not.toBe(before);
+    expect(screen.getByText('궁합 내용')).toBeInTheDocument();
+    expect(screen.getByText('궁합 내용').parentElement).not.toBe(before);
   });
 });

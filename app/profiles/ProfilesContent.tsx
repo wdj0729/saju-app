@@ -49,7 +49,7 @@ export default function ProfilesContent() {
     [profiles, canSearch, query]
   );
 
-  function handleProfileNav(profile: Profile, dest: 'saju' | 'fortune' | 'yearly' | 'compat') {
+  function handleProfileNav(profile: Profile, dest: 'saju' | 'compat') {
     if (dest === 'compat') {
       setPrefillA(profile);
       router.push('/compatibility');
@@ -59,9 +59,7 @@ export default function ProfilesContent() {
       const input = profileToSessionInput(profile);
       const result = calculateSaju(input);
       saveSession({ input, result });
-      router.push(
-        dest === 'saju' ? '/saju/result' : dest === 'fortune' ? '/fortune' : '/fortune/yearly'
-      );
+      router.push('/saju/result');
     } catch (err) {
       console.error('프로필 사주 계산 실패:', err);
       router.push('/');
@@ -273,8 +271,6 @@ export default function ProfilesContent() {
                           {(
                             [
                               { icon: '🔮', label: '사주', dest: 'saju' },
-                              { icon: '💫', label: '운세', dest: 'fortune' },
-                              { icon: '✨', label: '신년', dest: 'yearly' },
                               { icon: '💑', label: '궁합', dest: 'compat' },
                             ] as const
                           ).map(({ icon, label, dest }) => (

@@ -29,9 +29,6 @@ jest.mock('@anthropic-ai/sdk', () =>
 
 import type { NextRequest } from 'next/server';
 import { POST as saju } from '@/app/api/saju-analysis/route';
-import { POST as daily } from '@/app/api/ai-analysis/route';
-import { POST as yearly } from '@/app/api/yearly-fortune/route';
-import { POST as monthly } from '@/app/api/monthly-fortune/route';
 import { POST as compat } from '@/app/api/compatibility-analysis/route';
 import { POST as chat } from '@/app/api/chat/route';
 import { resetRedisCooldown } from '../upstash';
@@ -39,13 +36,11 @@ import { STREAM_ERROR_MARKER } from '../stream-error-marker';
 
 const birth = { year: 1990, month: 5, day: 15, hour: 10, isLunar: false };
 const person = { birth, gender: 'M' };
+const chatBody = { ...person, messages: [{ role: 'user', content: '안녕' }] };
 const ROUTES = [
   { name: 'saju', post: saju, body: person },
-  { name: 'daily', post: daily, body: person },
-  { name: 'yearly', post: yearly, body: person },
-  { name: 'monthly', post: monthly, body: { ...person, month: 3 } },
   { name: 'compat', post: compat, body: { personA: person, personB: person } },
-  { name: 'chat', post: chat, body: { ...person, messages: [{ role: 'user', content: '안녕' }] } },
+  { name: 'chat', post: chat, body: chatBody },
 ];
 
 let ipCounter = 0;
@@ -126,17 +121,15 @@ describe('모델 호출', () => {
     expect(prompt).toContain('庚午'); // 1990년 연주는 서버가 계산
   });
 
-  it('오늘 운세 프롬프트에 한국 날짜와 일진이 들어간다', async () => {
+  it('대화 프롬프트에 한국 날짜와 일진이 들어간다', async () => {
     jest.useFakeTimers({ now: new Date('2025-12-31T15:30:00Z'), doNotFake: ['nextTick'] });
     try {
-      await (await daily(makeRequest(person))).text();
+      await (await chat(makeRequest(chatBody))).text();
     } finally {
       jest.useRealTimers();
     }
     // 2026-01-01 = 2000-01-01(戊午)에서 9497일 뒤 = 乙亥
-    expect(mockStream.mock.calls[0][0].messages[0].content).toContain(
-      '오늘(2026년 1월 1일)의 일진: 乙亥'
-    );
+    expect(mockStream.mock.calls[0][0].system).toContain('오늘(2026년 1월 1일)의 일진: 乙亥');
   });
 });
 
@@ -174,7 +167,7 @@ describe('캐시', () => {
   });
 
   it('대화는 저장하지 않는다', async () => {
-    await (await chat(makeRequest(ROUTES[5].body))).text();
+    await (await chat(makeRequest(chatBody))).text();
     expect(mockRedis.set).not.toHaveBeenCalled();
   });
 });
@@ -219,12 +212,9 @@ describe('기능별 이용 횟수', () => {
 
   it.each([
     ['saju', saju, person],
-    ['daily', daily, person],
-    ['yearly', yearly, person],
-    ['monthly', monthly, { ...person, month: 3 }],
     ['compat:lover', compat, { personA: person, personB: person }],
     ['compat:friend', compat, { personA: person, personB: person, relation: 'friend' }],
-    ['chat:typed', chat, { ...person, messages: [{ role: 'user', content: '안녕' }] }],
+    ['chat:typed', chat, chatBody],
   ])('%s를 한국 시간 기준 달에 한 번 더한다', async (name, post, body) => {
     await (await post(makeRequest(body))).text();
     expect(counted()).toEqual([['usage:2027-01', name, 1]]);
@@ -255,13 +245,13 @@ describe('기능별 이용 횟수', () => {
     await saju(makeRequest({}));
     mockLimit.mockResolvedValue({ success: false });
     await saju(makeRequest(person));
-    await chat(makeRequest(ROUTES[5].body));
+    await chat(makeRequest(chatBody));
     mockLimit.mockResolvedValue({ success: true });
     mockStream.mockImplementation(() => {
       throw new Error('모델 오류');
     });
     await saju(makeRequest(person));
-    await chat(makeRequest(ROUTES[5].body));
+    await chat(makeRequest(chatBody));
     mockAnswer('풀이');
     process.env.VERCEL_ENV = 'preview';
     await saju(makeRequest(person));

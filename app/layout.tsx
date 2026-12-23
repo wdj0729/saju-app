@@ -12,8 +12,7 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
-const defaultDescription =
-  '생년월일시 입력만으로 AI가 분석하는 사주팔자. 오늘 운세·신년운세·궁합까지.';
+const defaultDescription = '생년월일시 입력만으로 AI가 분석하는 사주팔자와 궁합.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -51,7 +50,7 @@ export const metadata: Metadata = {
   },
 };
 
-// 신년운세 연도처럼 날짜에 따라 바뀌는 문구가 빌드 시점에 고정되지 않도록 한 시간마다 다시 만든다.
+// 연도나 나이처럼 날짜에 따라 바뀌는 문구가 빌드 시점에 고정되지 않도록 한 시간마다 다시 만든다.
 export const revalidate = 3600;
 
 export const viewport: Viewport = {

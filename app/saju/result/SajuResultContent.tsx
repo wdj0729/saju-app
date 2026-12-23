@@ -47,8 +47,6 @@ export default function SajuResultContent() {
 
   const { sections, activeSection, isStreaming, aiError, request, abort } = useAiSections(cacheKey);
 
-  const [fortuneYear] = useState(() => getFortuneYear());
-
   // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
   const currentAge = useMemo(() => {
     if (!session || session === 'not-found') return 0;
@@ -216,23 +214,9 @@ export default function SajuResultContent() {
       </div>
 
       <div className="flex flex-col gap-3 px-4 pb-8">
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/fortune/yearly')}
-            className="flex-1 py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
-          >
-            ✨ {fortuneYear} 신년운세
-          </button>
-          <button
-            onClick={() => router.push('/fortune')}
-            className="flex-1 py-3 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
-          >
-            💫 오늘 운세
-          </button>
-        </div>
         <button
           onClick={() => router.push('/compatibility')}
-          className="py-3 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
+          className="py-3 rounded-2xl bg-primary-gradient text-white text-sm font-medium"
         >
           💑 이 사주로 궁합 보기
         </button>
