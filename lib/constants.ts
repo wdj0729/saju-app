@@ -20,8 +20,6 @@ export const SIJIN = [
   { label: '야자시 (23:00 ~ 24:00)', value: 23 },
 ] as const;
 
-export const OHAENG_ORDER: Ohaeng[] = ['목', '화', '토', '금', '수'];
-
 export const OHAENG_BAR: Record<Ohaeng, string> = {
   목: 'bg-mok',
   화: 'bg-hwa',

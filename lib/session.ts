@@ -15,13 +15,15 @@ function isSajuSession(v: unknown): v is SajuSession {
   const r = v as Record<string, unknown>;
   if (typeof r.input !== 'object' || r.input === null) return false;
   if (typeof r.result !== 'object' || r.result === null) return false;
+  const { solar } = r.result as Record<string, unknown>;
+  if (typeof solar !== 'object' || solar === null) return false;
   const input = r.input as Record<string, unknown>;
-  if (input.gender === undefined) input.gender = 'M';
   return (
     typeof input.year === 'number' &&
     typeof input.month === 'number' &&
     typeof input.day === 'number' &&
-    typeof input.isLunar === 'boolean'
+    typeof input.isLunar === 'boolean' &&
+    (input.gender === 'M' || input.gender === 'F')
   );
 }
 

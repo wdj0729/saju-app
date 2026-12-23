@@ -32,6 +32,19 @@ function Character({ char, element }: { char: string; element: Ohaeng }) {
   );
 }
 
+/** 태어난 시를 모를 때 글자 자리를 비워 두는 칸. Character와 높이가 같다. */
+function EmptyCharacter() {
+  return (
+    <div
+      aria-hidden="true"
+      className="w-full flex flex-col items-center gap-1 rounded-xl py-2.5 bg-card text-muted outline-dashed outline-1 -outline-offset-1 outline-border"
+    >
+      <span className="font-serif text-4xl font-bold leading-none opacity-60">?</span>
+      <span className="text-xs">&nbsp;</span>
+    </div>
+  );
+}
+
 export default function SajuGrid({ year, month, day, hour, caption }: SajuGridProps) {
   const [showGlossary, setShowGlossary] = useState(false);
   const [showDetails, setShowDetails] = useState(loadDetailsOpen);
@@ -73,10 +86,12 @@ export default function SajuGrid({ year, month, day, hour, caption }: SajuGridPr
                 <span className="text-xs text-primary">{getJiSipsin(day.gan, pillar.ji)}</span>
               </>
             ) : (
-              <div className="w-full flex-1 flex flex-col items-center justify-center rounded-xl bg-card">
-                <span className="text-3xl font-bold text-muted leading-none">?</span>
-                <span className="text-xs text-muted mt-2">모름</span>
-              </div>
+              <>
+                <span className="text-xs text-muted">모름</span>
+                <EmptyCharacter />
+                <EmptyCharacter />
+                <span className="text-xs">&nbsp;</span>
+              </>
             )}
           </div>
         ))}

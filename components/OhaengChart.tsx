@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import type { Ohaeng } from '@/lib/saju-data';
-import { OHAENG_ORDER, OHAENG_BAR } from '@/lib/constants';
+import { OHAENG_ORDER, type Ohaeng } from '@/lib/saju-data';
+import { OHAENG_BAR } from '@/lib/constants';
 import { OHAENG_NAME } from '@/lib/ganji-label';
 
 interface OhaengChartProps {

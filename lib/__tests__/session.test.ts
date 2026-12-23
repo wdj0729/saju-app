@@ -14,6 +14,7 @@ const DUMMY_RESULT: SajuResult = {
   hour: null,
   ilgan: '戊',
   ohaeng: { 목: 3, 화: 1, 토: 4, 금: 0, 수: 0.5 },
+  solar: { year: 1990, month: 6, day: 15 },
 };
 
 const DUMMY_SESSION: SajuSession = {
@@ -42,5 +43,16 @@ describe('session', () => {
   it('유효하지 않은 구조면 loadSession은 null 반환', () => {
     sessionStorage.setItem('saju-session', JSON.stringify({ input: null, result: {} }));
     expect(loadSession()).toBeNull();
+  });
+
+  it('성별이나 양력 생일이 빠진 결과는 읽지 않고 다시 입력받는다', () => {
+    const { input, result } = DUMMY_SESSION;
+    for (const broken of [
+      { input: { ...input, gender: undefined }, result },
+      { input, result: { ...result, solar: undefined } },
+    ]) {
+      sessionStorage.setItem('saju-session', JSON.stringify(broken));
+      expect(loadSession()).toBeNull();
+    }
   });
 });

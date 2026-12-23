@@ -11,6 +11,12 @@ describe('clampYear / clampMonth / clampDay', () => {
     expect(clampMonth(0)).toBe(1);
     expect(clampDay(31, 30)).toBe(30);
     expect(clampDay(0, 30)).toBe(1);
+    const thisYear = new Date().getFullYear();
+    expect(clampYear(thisYear + 5)).toBe(thisYear);
+  });
+
+  it('범위 안의 값은 그대로 둔다', () => {
+    expect([clampYear(1990), clampMonth(6), clampDay(15, 31)]).toEqual([1990, 6, 15]);
   });
 });
 

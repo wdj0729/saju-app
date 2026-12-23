@@ -120,6 +120,17 @@ describe('사주 결과', () => {
     expect(screen.getByRole('heading', { name: '지장간' })).toBeInTheDocument();
   });
 
+  it('태어난 시를 모르면 시주도 다른 기둥과 같은 네 줄로 비워 둔다', () => {
+    open({ hour: null });
+    render(<SajuResultContent />);
+    const chart = within(screen.getByRole('region', { name: '만세력' }));
+    const hour = chart.getByText('시').parentElement!;
+    const day = chart.getByText('일').parentElement!;
+    expect(hour.children).toHaveLength(day.children.length);
+    expect(within(hour).getAllByText('?')).toHaveLength(2);
+    expect(within(hour).getAllByText('모름')).toHaveLength(1);
+  });
+
   it('태어난 시를 몰라도 만세력을 자세히 볼 수 있다', () => {
     open({ hour: null });
     render(<SajuResultContent />);

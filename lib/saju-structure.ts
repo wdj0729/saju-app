@@ -1,5 +1,5 @@
 import type { SajuResult } from './saju-calculator';
-import { GAN_OHAENG, JI_OHAENG, type Ohaeng } from './saju-data';
+import { GAN_OHAENG, JI_OHAENG, OHAENG_ORDER, type Ohaeng } from './saju-data';
 import { OHAENG_CONTROLS, OHAENG_GENERATES } from './ohaeng-relations';
 import { getMostLackingOhaeng } from './ohaeng-advice';
 
@@ -11,12 +11,11 @@ export interface SajuStructure {
   yongsinReason: string;
 }
 
-const ELEMENTS: Ohaeng[] = ['목', '화', '토', '금', '수'];
 const SUMMER = new Set(['巳', '午', '未']);
 const WINTER = new Set(['亥', '子', '丑']);
 
 function findSource(map: Record<Ohaeng, Ohaeng>, target: Ohaeng): Ohaeng {
-  return ELEMENTS.find((e) => map[e] === target)!;
+  return OHAENG_ORDER.find((e) => map[e] === target)!;
 }
 
 /** 자리별 가중치(월지가 가장 큼)로 오행 세력을 더한다. 일간 자신은 제외. */
@@ -46,7 +45,7 @@ export function analyzeStructure(saju: SajuResult): SajuStructure {
   const officer = findSource(OHAENG_CONTROLS, me); // 관성
 
   const w = weighElements(saju);
-  const total = ELEMENTS.reduce((sum, e) => sum + w[e], 0);
+  const total = OHAENG_ORDER.reduce((sum, e) => sum + w[e], 0);
   // 나를 돕는 기운(비겁+인성)의 비율, 0~100
   const supportRatio = Math.round(((w[me] + w[mother]) / total) * 100);
   const strength: Strength = supportRatio >= 55 ? '신강' : supportRatio <= 35 ? '신약' : '중화';
