@@ -82,9 +82,9 @@ export default function SajuResultContent() {
   const summary = useMemo(
     () =>
       session && session !== 'not-found' && daewoon
-        ? getSajuSummary(session.result, daewoon, currentAge, birthYear)
+        ? getSajuSummary(session.result, daewoon, currentAge)
         : null,
-    [session, daewoon, currentAge, birthYear]
+    [session, daewoon, currentAge]
   );
 
   const handleAiRequest = useCallback(() => {

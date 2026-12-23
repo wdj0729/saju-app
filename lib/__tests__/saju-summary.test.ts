@@ -6,13 +6,15 @@ import { getSajuSummary } from '../saju-summary';
 const input = { year: 1990, month: 3, day: 10, hour: 9, isLunar: false };
 const saju = calculateSaju(input);
 const summarize = (age: number) =>
-  getSajuSummary(saju, calculateDaewoon(input, 'F', saju.year, saju.month, age), age, 1990);
+  getSajuSummary(saju, calculateDaewoon(input, 'F', saju.year, saju.month, age), age);
 
 describe('세 줄 요약', () => {
   it('타고난 모습, 지금의 10년, 도움이 되는 것을 한 줄씩 알려준다', () => {
     const { me, now, help } = summarize(36);
     expect(me).toContain('큰 나무');
-    expect(now).toContain('2021~2030년은 경쟁·독립의 10년');
+    // 연도로 쓰면 생일 전에는 작년에 끝난 기간이 '지금'으로 보일 수 있어 나이로 쓴다.
+    expect(now).toContain('31~40세는 경쟁·독립의 10년');
+    expect(now).not.toMatch(/\d{4}/);
     expect(help).toContain('나무의 기운');
   });
 

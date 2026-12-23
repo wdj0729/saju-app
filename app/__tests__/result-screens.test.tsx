@@ -43,7 +43,7 @@ describe('사주 결과', () => {
     render(<SajuResultContent />);
     const card = screen.getByRole('region', { name: '세 줄 요약' });
     expect(within(card).getByText(/큰 나무/)).toBeInTheDocument();
-    expect(within(card).getByText(/2021~2030년은 경쟁·독립의 10년/)).toBeInTheDocument();
+    expect(within(card).getByText(/31~40세는 경쟁·독립의 10년/)).toBeInTheDocument();
     expect(within(card).getByText(/나무의 기운/)).toBeInTheDocument();
   });
 

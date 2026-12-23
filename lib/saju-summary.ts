@@ -45,8 +45,7 @@ const HELP_TIP: Record<Ohaeng, string> = {
 export function getSajuSummary(
   saju: SajuResult,
   daewoon: DaewoonResult,
-  currentAge: number,
-  birthYear: number
+  currentAge: number
 ): SajuSummary {
   const me = GAN_OHAENG[saju.ilgan];
   const { yongsin } = analyzeStructure(saju);
@@ -54,7 +53,7 @@ export function getSajuSummary(
   return {
     me: ME_TEXT[saju.ilgan],
     now: current
-      ? `${birthYear + current.startAge}~${birthYear + current.endAge}년은 ${
+      ? `${current.startAge}~${current.endAge}세는 ${
           getDaewoonInterpretation(me, current.ganElement, current.jiElement).label
         }이에요. ${NOW_TIP[getOhaengRelationKey(me, current.ganElement)]}`
       : '아직 첫 번째 10년의 흐름이 시작되기 전이에요. 타고난 모습 그대로 자라는 때예요.',
