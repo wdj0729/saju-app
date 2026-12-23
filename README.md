@@ -34,12 +34,14 @@ npm run dev
 | 변수                                                  | 필수   | 설명                                                                  |
 | ----------------------------------------------------- | ------ | --------------------------------------------------------------------- |
 | `ANTHROPIC_API_KEY`                                   | AI     | Claude API 키                                                         |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 권장   | 요청 제한과 AI 풀이 캐시                                              |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 권장   | 요청 제한과 AI 풀이 캐시. 없으면 Vercel이 넣어 주는 `KV_REST_API_URL` / `KV_REST_API_TOKEN`을 사용 |
 | `NEXT_PUBLIC_SITE_URL`                                | 권장   | 공유 미리보기, `sitemap.xml`, `robots.txt`의 기준 주소. 없으면 Vercel 프로덕션 도메인 |
 | `AI_DAILY_CALL_LIMIT`                                 | 선택   | 서비스 전체의 하루 AI 호출 한도(기본 1000)                            |
 | `NEXT_PUBLIC_CONTACT_EMAIL`                           | 선택   | 개인정보 처리 안내에 표시할 문의 메일                                 |
 
 Redis에 접속할 수 없어도 AI 기능은 동작합니다. 다만 캐시가 없어 비용이 늘고 요청 제한도 서버 인스턴스별로만 적용되므로, 서버 로그에 `[upstash] Redis 사용 불가`가 보이면 데이터베이스 상태를 확인하세요.
+
+매일 오전 8시쯤 GitHub Actions(`.github/workflows/health.yml`)가 운영 사이트의 `/api/health`를 불러 Redis에 값을 쓸 수 있는지 확인하고, 안 되면 실패 알림을 보냅니다. 무료 Upstash 데이터베이스는 약 30일 동안 요청이 없으면 삭제되는데, 이 확인이 요청으로 남아 그것도 막아 줍니다. 저장소에 60일 동안 변경이 없으면 GitHub이 예약 실행을 끄므로, Actions 탭에서 다시 켜야 합니다.
 
 ## AI 구조
 

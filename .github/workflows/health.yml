@@ -1,0 +1,22 @@
+name: Redis 연결 확인
+
+on:
+  schedule:
+    # 매일 오전 8시 17분(한국 시간). 정각은 GitHub Actions가 몰려 늦어지거나 빠질 수 있다.
+    - cron: '17 23 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  redis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 운영 사이트의 Redis 확인
+        run: |
+          if ! curl -sS -w '\n' --fail-with-body --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors \
+            https://saju-app-beta.vercel.app/api/health; then
+            echo "::error::Redis에 연결할 수 없어요. Vercel의 Storage에서 saju-app-redis 상태를 확인하세요."
+            exit 1
+          fi
