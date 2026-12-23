@@ -38,6 +38,7 @@
     "jest-environment-jsdom": "^30.4.1",
     "prettier": "^3.8.4",
     "tailwindcss": "^4",
+    "ts-node": "^10.9.2",
     "typescript": "^5"
   }
 }
