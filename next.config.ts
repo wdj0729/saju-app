@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     { source: '/compatibility/:path*', destination: '/', permanent: false },
     { source: '/profiles', destination: '/', permanent: false },
     { source: '/saju/share', destination: '/', permanent: false },
+    { source: '/privacy', destination: '/', permanent: false },
   ],
 };
 

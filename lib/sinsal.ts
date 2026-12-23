@@ -3,29 +3,23 @@ import type { SajuResult } from './saju-calculator';
 export type SinsalType = '도화살' | '역마살' | '화개살' | '천을귀인' | '양인살';
 
 export interface SinsalEntry {
-  hanja: string;
   description: string;
 }
 
 export const SINSAL_INFO: Record<SinsalType, SinsalEntry> = {
   도화살: {
-    hanja: '桃花殺',
     description: '매력과 인기운이 강해요. 사람을 끄는 힘이 있지만 감정 기복에 유의하세요',
   },
   역마살: {
-    hanja: '驛馬殺',
     description: '이동과 변화의 기운이 강해요. 여행, 이주, 직업 변동이 잦을 수 있어요',
   },
   화개살: {
-    hanja: '華蓋殺',
     description: '예술·종교·학문에 대한 깊은 통찰력이 있어요. 고독을 즐기는 성향도 있어요',
   },
   천을귀인: {
-    hanja: '天乙貴人',
     description: '주변에서 도움을 주는 사람이 많아요. 어려운 순간에 귀인의 조력을 받기 쉬워요',
   },
   양인살: {
-    hanja: '羊刃殺',
     description: '강한 추진력과 결단력을 가졌어요. 직설적인 표현으로 마찰이 생기지 않게 조심하세요',
   },
 };

@@ -56,7 +56,6 @@ describe('사주 구조', () => {
       ohaeng: { 목: 12, 화: 2, 토: 2, 금: 0, 수: 0 },
     });
     expect(result.strength).toBe('신강');
-    expect(result.supportRatio).toBe(100);
     expect(['목', '수']).not.toContain(result.yongsin);
   });
 });

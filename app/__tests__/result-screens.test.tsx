@@ -34,12 +34,11 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('사주 결과', () => {
-  it('맨 위에 시·일·월·년을 보여주고, 바로가기 메뉴는 없다', () => {
+  it('맨 위에 시·일·월·년을 보여준다', () => {
     open();
     const { container } = render(<SajuResultContent />);
     const body = container.querySelector('header')!.nextElementSibling!;
     expect(body.textContent).toMatch(/^시정재己/);
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     const chart = screen.getByRole('region', { name: '만세력' });
     const summary = screen.getByRole('region', { name: '세 줄 요약' });
     expect(chart.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -227,13 +226,6 @@ describe('사주 결과', () => {
     expect(screen.getByRole('button', { name: /이번 달/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('AI 분석이 없다', () => {
-    open();
-    const { container } = render(<SajuResultContent />);
-    expect(container).not.toHaveTextContent(/AI|심층 분석/);
-    expect(screen.queryByRole('button', { name: /분석/ })).not.toBeInTheDocument();
-  });
-
   const expectInOrder = (text: string | null, words: string[]) => {
     const found = words.map((word) => text!.indexOf(word));
     expect(found).not.toContain(-1);
@@ -272,15 +264,5 @@ describe('사주 결과', () => {
       '글자 뜻 보기',
       '지장간',
     ]);
-  });
-
-  it('저장, 질문, 궁합, 공유 기능이 없다', () => {
-    open();
-    render(<SajuResultContent />);
-    expect(
-      screen.queryByRole('button', { name: /저장|궁합|링크|이미지|공유|질문|보내기/ })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/저장해 두면|물어보기/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

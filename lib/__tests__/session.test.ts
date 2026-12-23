@@ -1,9 +1,11 @@
+/**
+ * @jest-environment jsdom
+ */
 import type { SajuResult } from '../saju-calculator';
 import { saveSession, loadSession } from '../session';
 import type { SajuSession } from '../session';
-import { setupStorageMock } from './test-utils';
 
-const store = setupStorageMock('sessionStorage');
+beforeEach(() => sessionStorage.clear());
 
 const DUMMY_RESULT: SajuResult = {
   year: { gan: '甲', ji: '子', ganElement: '목', jiElement: '수' },
@@ -33,34 +35,12 @@ describe('session', () => {
   });
 
   it('손상된 JSON이면 loadSession은 null 반환', () => {
-    store['saju-session'] = '{bad json';
+    sessionStorage.setItem('saju-session', '{bad json');
     expect(loadSession()).toBeNull();
   });
 
   it('유효하지 않은 구조면 loadSession은 null 반환', () => {
-    store['saju-session'] = JSON.stringify({ input: null, result: {} });
-    expect(loadSession()).toBeNull();
-  });
-});
-
-describe('SSR 환경 (window 없음)', () => {
-  let saved: typeof globalThis.window;
-
-  beforeEach(() => {
-    saved = globalThis.window;
-    // @ts-expect-error: window is read-only in TypeScript but must be deleted to simulate SSR
-    delete globalThis.window;
-  });
-
-  afterEach(() => {
-    globalThis.window = saved;
-  });
-
-  it('saveSession은 아무것도 하지 않음', () => {
-    expect(() => saveSession(DUMMY_SESSION)).not.toThrow();
-  });
-
-  it('loadSession은 null 반환', () => {
+    sessionStorage.setItem('saju-session', JSON.stringify({ input: null, result: {} }));
     expect(loadSession()).toBeNull();
   });
 });

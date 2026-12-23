@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saju-v4';
+const CACHE_NAME = 'saju-v5';
 
 // 오프라인일 때 보여줄 화면
 const APP_SHELL = ['/'];
@@ -30,11 +30,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
-  // API 요청은 캐시하지 않음
-  if (request.url.includes('/api/')) {
-    return;
-  }
 
   // 네비게이션 요청: 네트워크 우선, 실패 시 캐시
   if (request.mode === 'navigate') {
