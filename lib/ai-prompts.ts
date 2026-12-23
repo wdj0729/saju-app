@@ -53,7 +53,7 @@ function describePerson({ saju, gender, birth }: Person, today: YMD): string[] {
     solar.day,
     new Date(today.year, today.month - 1, today.day)
   );
-  const daewoon = calculateDaewoon(birth, gender, saju.year, saju.month).pillars.find(
+  const daewoon = calculateDaewoon(birth, gender, saju.year, saju.month, age).pillars.find(
     (p) => p.startAge <= age && age <= p.endAge
   );
   return [

@@ -89,15 +89,23 @@ export default function SajuResultContent() {
 
   const [fortuneYear] = useState(() => getFortuneYear());
 
+  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
+  const currentAge = useMemo(() => {
+    if (!session || session === 'not-found') return 0;
+    const { year, month, day } = session.result.solar ?? session.input;
+    return calcMadeAge(year, month, day);
+  }, [session]);
+
   const daewoon = useMemo(() => {
     if (!session || session === 'not-found' || !session.input.gender) return null;
     return calculateDaewoon(
       session.input,
       session.input.gender,
       session.result.year,
-      session.result.month
+      session.result.month,
+      currentAge
     );
-  }, [session]);
+  }, [session, currentAge]);
 
   const structure = useMemo(
     () => (session && session !== 'not-found' ? analyzeStructure(session.result) : null),
@@ -108,15 +116,9 @@ export default function SajuResultContent() {
     [session]
   );
 
-  // 음력 생일이나 업데이트 전 세션도 양력 생일로 나이를 계산한다.
   const solarBirth = session && session !== 'not-found' ? session.result.solar : undefined;
   const birthYear =
     solarBirth?.year ?? (session && session !== 'not-found' ? session.input.year : 0);
-  const currentAge = useMemo(() => {
-    if (!session || session === 'not-found') return 0;
-    const { year, month, day } = session.result.solar ?? session.input;
-    return calcMadeAge(year, month, day);
-  }, [session]);
 
   const handleAiRequest = useCallback(() => {
     if (!session || session === 'not-found') return;

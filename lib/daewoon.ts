@@ -52,11 +52,15 @@ export function calcMadeAge(
   return hasBirthdayPassed ? age : age - 1;
 }
 
+const MIN_PILLARS = 8;
+
+/** 대운 8개를 계산하고, 나이가 그보다 많으면 지금 대운까지 이어서 계산한다. */
 export function calculateDaewoon(
   input: SajuInput,
   gender: 'M' | 'F',
   yearPillar: Pillar,
-  monthPillar: Pillar
+  monthPillar: Pillar,
+  currentAge = 0
 ): DaewoonResult {
   const { instantMs } = resolveBirth(input);
 
@@ -68,7 +72,7 @@ export function calculateDaewoon(
   const monthIndex = pillarToIndex(monthPillar.gan, monthPillar.ji);
   const step = forward ? 1 : -1;
   const pillars: DaewoonPillar[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < MIN_PILLARS || daewoonSu + i * 10 <= currentAge; i++) {
     pillars.push(indexToDaewoonPillar(monthIndex + step * (i + 1), daewoonSu + i * 10));
   }
 
