@@ -61,10 +61,10 @@ export default function ShareButton({ cardProps, filename, shareTitle }: ShareBu
       <button
         onClick={handleShare}
         disabled={isCapturing}
-        className="bg-card text-muted py-3 px-4 rounded-2xl hover:bg-card-hover transition-colors disabled:opacity-50"
+        className="bg-card text-muted py-3 px-4 rounded-2xl text-sm font-medium whitespace-nowrap w-full hover:bg-card-hover transition-colors disabled:opacity-50"
         aria-label="결과 공유하기"
       >
-        {isCapturing ? '⏳' : '⬆'}
+        {isCapturing ? '만드는 중…' : '🖼 이미지 공유'}
       </button>
       {shareError && (
         <p className="text-xs text-center" style={{ color: '#ff6b6b' }}>

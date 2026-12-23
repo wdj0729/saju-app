@@ -14,6 +14,39 @@ describe('clampYear / clampMonth / clampDay', () => {
   });
 });
 
+describe('DateInput 입력', () => {
+  const noop = jest.fn();
+  const renderInput = (year: number | null, month: number | null, day: number | null) =>
+    render(
+      <DateInput
+        year={year}
+        month={month}
+        day={day}
+        maxDay={31}
+        onYearChange={noop}
+        onMonthChange={noop}
+        onDayChange={noop}
+      />
+    );
+
+  it('채워진 년도를 누르면 전체 선택되어 바로 덮어쓸 수 있다', () => {
+    renderInput(1996, 1, 1);
+    const input = screen.getByLabelText<HTMLInputElement>('년도');
+    fireEvent.focus(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
+  });
+
+  it('입력 전에는 비어 있고, 비운 채 벗어나도 1월 1일로 채우지 않는다', () => {
+    noop.mockClear();
+    renderInput(null, null, null);
+    for (const label of ['년도', '월', '일']) {
+      fireEvent.blur(screen.getByLabelText(label));
+      expect(screen.getByLabelText(label)).toHaveValue('');
+    }
+    expect(noop).not.toHaveBeenCalled();
+  });
+});
+
 describe('DateInput 보정 안내', () => {
   const noop = jest.fn();
 

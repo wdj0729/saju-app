@@ -6,7 +6,7 @@ import { SkeletonBox } from '@/components/Skeleton';
 function CompatibilityResultSkeleton() {
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
         <SkeletonBox className="h-4 w-16" />
         <SkeletonBox className="h-4 w-20" />
       </header>

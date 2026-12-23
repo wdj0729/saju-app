@@ -11,7 +11,8 @@ import AiContent from '@/components/AiContent';
 import { useAiText } from '@/hooks/useAiText';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
-import { OHAENG_ORDER, OHAENG_LABEL, OHAENG_BAR } from '@/lib/constants';
+import { OHAENG_ORDER, OHAENG_BAR } from '@/lib/constants';
+import { OHAENG_NAME } from '@/lib/ganji-label';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
 
@@ -97,7 +98,14 @@ export default function CompatibilityResultContent() {
   useDocumentTitle(docTitle);
 
   if (session === 'not-found')
-    return <SessionExpiredPage redirectPath="/compatibility" redirectLabel="다시 입력하기" />;
+    return (
+      <SessionExpiredPage
+        redirectPath="/compatibility"
+        redirectLabel="두 사람 정보 입력하기"
+        title="먼저 두 사람의 정보를 알려주세요"
+        showProfiles={false}
+      />
+    );
   if (!session) return <CompatibilityResultSkeleton />;
 
   const { personA, personB, compatibility } = session;
@@ -108,8 +116,8 @@ export default function CompatibilityResultContent() {
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
-        <BackButton href="/compatibility" label="다시 입력하기" />
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
+        <BackButton href="/compatibility?edit=1" label="다시 입력하기" />
         <h1 className="text-sm font-semibold text-primary">궁합 결과</h1>
       </header>
 
@@ -149,8 +157,8 @@ export default function CompatibilityResultContent() {
                   />
                 </div>
               </div>
-              <span className="text-xs text-muted w-4 text-center shrink-0">
-                {OHAENG_LABEL[key]}
+              <span className="text-xs text-muted w-7 text-center shrink-0">
+                {OHAENG_NAME[key]}
               </span>
               <div className="flex-1">
                 <div className="w-full bg-border rounded-full h-3 overflow-hidden">
@@ -184,7 +192,7 @@ export default function CompatibilityResultContent() {
                   </span>
                   <div>
                     <p className="text-xs font-semibold text-primary mb-0.5">{label}</p>
-                    <p className="text-xs text-muted leading-relaxed">{detail}</p>
+                    <p className="text-sm text-muted leading-relaxed">{detail}</p>
                   </div>
                 </div>
               ))}
@@ -207,7 +215,7 @@ export default function CompatibilityResultContent() {
 
       <div className="flex gap-3 px-4 pb-8">
         <button
-          onClick={() => router.push('/compatibility')}
+          onClick={() => router.push('/compatibility?edit=1')}
           className="flex-1 py-3 rounded-2xl bg-card text-muted text-sm font-medium hover:bg-card-hover transition-colors"
         >
           다시 분석하기

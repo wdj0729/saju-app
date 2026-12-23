@@ -1,5 +1,5 @@
 import type { Ohaeng } from '@/lib/saju-data';
-import { getKstDate } from '@/lib/kst';
+import { getKstDate, type YMD } from '@/lib/kst';
 
 const STEMS_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'] as const;
 const BRANCHES_KO = [
@@ -32,9 +32,13 @@ const BRANCHES_HAN = [
   '亥',
 ] as const;
 
-export function getFortuneYear(now: Date = new Date()): number {
-  const { year, month } = getKstDate(now);
+/** 한 해의 흐름을 말할 때 기준이 되는 해. 12월에는 며칠 남지 않은 올해 대신 다음 해를 본다. */
+export function getFocusYear({ year, month }: YMD): number {
   return month === 12 ? year + 1 : year;
+}
+
+export function getFortuneYear(now: Date = new Date()): number {
+  return getFocusYear(getKstDate(now));
 }
 
 export function getFortuneGanjee(year: number): string {
@@ -67,14 +71,6 @@ export const SIJIN = [
 ] as const;
 
 export const OHAENG_ORDER: Ohaeng[] = ['목', '화', '토', '금', '수'];
-
-export const OHAENG_LABEL: Record<Ohaeng, string> = {
-  목: '木',
-  화: '火',
-  토: '土',
-  금: '金',
-  수: '水',
-};
 
 export const OHAENG_BAR: Record<Ohaeng, string> = {
   목: 'bg-mok',

@@ -16,7 +16,8 @@ import { useAiText } from '@/hooks/useAiText';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { SkeletonBox, SkeletonHeader } from '@/components/Skeleton';
 import SessionExpiredPage from '@/components/SessionExpiredPage';
-import { OHAENG_LABEL } from '@/lib/constants';
+import { getFocusYear } from '@/lib/constants';
+import { OHAENG_NAME, formatGanji, formatIlgan } from '@/lib/ganji-label';
 
 const PERIODS: FortunePeriodKey[] = ['오늘', '이달', '올해'];
 const PILLAR_UNIT: Record<FortunePeriodKey, string> = { 오늘: '일', 이달: '월', 올해: '년' };
@@ -70,6 +71,11 @@ export default function FortuneContent() {
   }, [session, today]);
 
   const { aiText, isStreaming, aiError, request, abort } = useAiText(fortuneDayCacheKey);
+  // 한 해 운세는 12월이면 다음 해를 보여준다.
+  const focusYear = getFocusYear(today);
+  const periodLabel = (period: FortunePeriodKey) =>
+    period === '올해' && focusYear !== today.year ? '내년' : period;
+  const activeLabel = periodLabel(activeTab);
   const todayDateStr = `${today.year}년 ${today.month}월 ${today.day}일`;
 
   const handleAiRequest = useCallback(() => {
@@ -82,17 +88,21 @@ export default function FortuneContent() {
 
   const docTitle =
     session && session !== 'not-found'
-      ? `${session.input.name ? `${session.input.name}의 ` : ''}${activeTab} 운세 · ${session.result.ilgan} 일간 — 사주팔자`
+      ? `${session.input.name ? `${session.input.name}의 ` : ''}${activeLabel} 운세 — 사주팔자`
       : undefined;
   useDocumentTitle(docTitle);
 
-  if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju" />;
+  if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju?next=/fortune" />;
   if (!session) return <FortuneSkeleton />;
 
   const { ilgan } = session.result;
-  const currentPeriod = getPeriodFortune(session.result, activeTab, today);
+  const currentPeriod = getPeriodFortune(
+    session.result,
+    activeTab,
+    activeTab === '올해' ? { year: focusYear, month: 6, day: 1 } : today
+  );
   const { pillar } = currentPeriod;
-  const pillarText = `${pillar.gan}${pillar.ji}${PILLAR_UNIT[activeTab]} (${OHAENG_LABEL[pillar.ganElement]})`;
+  const pillarText = `${formatGanji(pillar.gan, pillar.ji, PILLAR_UNIT[activeTab])} · ${OHAENG_NAME[pillar.ganElement]}`;
 
   function handleTabChange(tab: FortunePeriodKey) {
     setActiveTab(tab);
@@ -101,10 +111,10 @@ export default function FortuneContent() {
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
         <BackButton href="/saju/result" label="내 사주" />
         <h1 className="text-sm font-semibold text-primary">
-          {session.input.name ? `${session.input.name} · ${ilgan} 일간` : `${ilgan} 일간`}
+          {session.input.name ? `${session.input.name}의 운세` : '나의 운세'}
         </h1>
       </header>
 
@@ -121,7 +131,7 @@ export default function FortuneContent() {
               activeTab === period ? 'text-primary' : 'text-muted'
             }`}
           >
-            {period}
+            {periodLabel(period)}
             {activeTab === period && (
               <span
                 className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-gradient"
@@ -142,7 +152,7 @@ export default function FortuneContent() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs text-muted">
-                💫 {activeTab}의 운세 · {ilgan} 일간
+                💫 {activeLabel}의 운세 · {formatIlgan(ilgan)}
               </p>
               <p className="text-xs text-muted">{pillarText}</p>
             </div>
@@ -193,12 +203,12 @@ export default function FortuneContent() {
             type: 'fortune',
             name: session.input.name,
             ilgan,
-            period: activeTab,
+            period: activeLabel,
             summary: currentPeriod.summary,
             date: todayDateStr,
           }}
           filename="fortune.png"
-          shareTitle={`${activeTab} 운세`}
+          shareTitle={`${activeLabel} 운세`}
         />
       </div>
     </div>

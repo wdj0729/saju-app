@@ -3,7 +3,7 @@ import { AI_BASE_PARAMS } from './anthropic';
 import type { Person } from './birth';
 import { getBranchRelation, getStemRelation } from './branch-relations';
 import { calcCompatibility } from './compatibility';
-import { getFortuneGanjee } from './constants';
+import { getFocusYear, getFortuneGanjee } from './constants';
 import { calcMadeAge, calculateDaewoon } from './daewoon';
 import type { YMD } from './kst';
 import { getPeriodFortune, type FortunePeriodKey } from './period-fortune';
@@ -85,9 +85,16 @@ function describeNow(saju: SajuResult, today: YMD): string[] {
     이달: '이번 달의 월주',
     올해: '올해의 연주',
   };
-  return (Object.keys(labels) as FortunePeriodKey[]).map((period) =>
+  const lines = (Object.keys(labels) as FortunePeriodKey[]).map((period) =>
     describePeriodPillar(labels[period], getPeriodFortune(saju, period, today).pillar, saju)
   );
+  // 연주는 입춘에 바뀌므로 1월~입춘 전의 ‘올해의 연주’는 지난해 간지다.
+  // 화면에는 달력의 올해 간지를 보여주므로 그것도 함께 알려준다.
+  const yearPillar = getYearPillar(today.year, 6, 1);
+  if (getYearPillar(today.year, today.month, today.day).gan !== yearPillar.gan) {
+    lines.push(describePeriodPillar(`입춘부터 시작되는 ${today.year}년의 연주`, yearPillar, saju));
+  }
+  return lines;
 }
 
 function toParams(lines: string[]): MessageStreamParams {
@@ -103,13 +110,19 @@ function formatRule(lastMarker: string): string {
 }
 
 export function buildSajuPrompt(person: Person, today: YMD): MessageStreamParams {
+  const year = getFocusYear(today);
   return toParams([
     ROLE,
     GROUNDING,
     '',
     '사주 정보',
     ...describePerson(person, today),
-    describePeriodPillar(`${today.year}년의 연주`, getYearPillar(today.year, 6, 1), person.saju),
+    describePeriodPillar(`${year}년의 연주`, getYearPillar(year, 6, 1), person.saju),
+    ...(year === today.year
+      ? []
+      : [
+          `지금은 ${today.year}년 12월이라 한 해가 거의 끝났습니다. 시기에 관한 내용은 ${year}년을 중심으로 쓰세요.`,
+        ]),
     '',
     '위 사주를 바탕으로 아래 5가지 항목을 각 4~5문장씩 분석해주세요.',
     PLAIN_TONE,
@@ -254,6 +267,7 @@ export function buildChatPrompt(
   today: YMD,
   messages: ChatMessage[]
 ): MessageStreamParams {
+  const nextYear = today.year + 1;
   return {
     ...AI_BASE_PARAMS,
     max_tokens: 4096,
@@ -266,10 +280,20 @@ export function buildChatPrompt(
       '',
       '지금 들어오는 기운',
       ...describeNow(person.saju, today),
+      describePeriodPillar(
+        `내년(${nextYear}년)의 연주`,
+        getYearPillar(nextYear, 6, 1),
+        person.saju
+      ),
       '',
       '대화 규칙',
       '- 질문에 대한 답을 먼저 말하고, 이 사주의 어떤 점 때문인지 쉽게 설명한 뒤, 바로 해볼 수 있는 조언을 하나 덧붙이세요. 전체 3~6문장으로 쓰세요.',
       `- ${PLAIN_TONE}`,
+      ...(today.month === 12
+        ? [
+            `- 지금은 12월이라 올해가 얼마 남지 않았습니다. 시기를 묻는 질문에는 다가오는 ${nextYear}년의 흐름을 중심으로 답하세요.`,
+          ]
+        : []),
       '- 별표(**), 헤더(#), 목록 기호 같은 마크다운은 쓰지 마세요.',
       `- ${SAFETY}`,
       '- 사주나 운세, 고민 상담과 관계없는 요청(코드 작성, 번역, 숙제 등)은 정중히 거절하고 사주 이야기로 돌아오세요.',

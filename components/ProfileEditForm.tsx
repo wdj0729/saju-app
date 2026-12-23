@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Profile } from '@/lib/profiles';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { profileToBirthForm } from '@/lib/birth-form';
+import { profileToBirthForm, validateBirthForm, type BirthDraft } from '@/lib/birth-form';
 import PersonInputFields from './PersonInputFields';
 
 interface ProfileEditFormProps {
@@ -13,13 +13,15 @@ interface ProfileEditFormProps {
 }
 
 export default function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormProps) {
-  const [form, setForm] = useState(() => profileToBirthForm(profile));
+  const [form, setForm] = useState<BirthDraft>(() => profileToBirthForm(profile));
   const [saveError, setSaveError] = useState('');
 
   function handleSave() {
-    setSaveError('');
+    const { value, error } = validateBirthForm(form);
+    setSaveError(error ?? '');
+    if (!value) return;
     try {
-      onSave(profile.id, { ...form, ilgan: calculateSaju(form).ilgan });
+      onSave(profile.id, { ...value, ilgan: calculateSaju(value).ilgan });
     } catch {
       setSaveError('입력한 날짜를 확인해주세요.');
     }

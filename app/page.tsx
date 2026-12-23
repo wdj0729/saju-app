@@ -13,10 +13,11 @@ import {
 } from '@/lib/profiles';
 import type { Profile } from '@/lib/profiles';
 import { calculateSaju } from '@/lib/saju-calculator';
-import { saveSession } from '@/lib/session';
+import { loadSession, saveSession } from '@/lib/session';
 import { getFortuneYear } from '@/lib/constants';
 import { setPrefillA } from '@/lib/compatibility-prefill';
 import { getKstDate } from '@/lib/kst';
+import { formatIlgan } from '@/lib/ganji-label';
 import { getPeriodFortune } from '@/lib/period-fortune';
 import ProfileEditForm from '@/components/ProfileEditForm';
 
@@ -32,7 +33,7 @@ const CARDS = [
   {
     emoji: '💫',
     title: '오늘 운세',
-    subtitle: '일간별 맞춤 운세',
+    subtitle: '내 사주로 보는 오늘의 흐름',
     href: '/fortune',
   },
 ];
@@ -135,18 +136,18 @@ export default function Home() {
 
       {profiles.length > 0 && (
         <div className="w-full bg-card rounded-2xl px-4 py-3 mb-4">
-          <div className="flex justify-between items-center mb-2">
+          <div className="flex justify-between items-center mb-1">
             <span className="text-xs text-muted">저장된 프로필</span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center -mr-2">
               <button
                 onClick={exportProfiles}
-                className="text-xs text-muted hover:text-primary transition-colors"
+                className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
               >
                 내보내기
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs text-muted hover:text-primary transition-colors"
+                className="min-h-11 px-2 text-xs text-muted hover:text-primary transition-colors"
               >
                 가져오기
               </button>
@@ -156,7 +157,7 @@ export default function Home() {
                   setExpandedProfileId(null);
                   setPendingDeleteId(null);
                 }}
-                className={`text-xs transition-colors ${isEditing ? 'text-hwa' : 'text-primary'}`}
+                className={`min-h-11 px-2 text-xs transition-colors ${isEditing ? 'text-hwa' : 'text-primary'}`}
               >
                 {isEditing ? '완료' : '편집'}
               </button>
@@ -165,22 +166,22 @@ export default function Home() {
           <div className="flex flex-col gap-2">
             {profiles.map((profile) => (
               <div key={profile.id} className="bg-card-hover rounded-2xl overflow-hidden">
-                <div className="flex items-center px-3 py-2 gap-2">
+                <div className="flex items-center px-3 gap-2">
                   <button
                     onClick={() => {
                       setExpandedProfileId(expandedProfileId === profile.id ? null : profile.id);
                       setPendingDeleteId(null);
                     }}
-                    className="flex-1 text-left text-xs text-primary"
+                    className="flex-1 min-h-11 text-left text-sm text-primary"
                   >
-                    🔮 {profile.name || '이름 없음'} · {profile.ilgan}
+                    🔮 {profile.name || '이름 없음'} · {formatIlgan(profile.ilgan)}
                   </button>
                   {isEditing && expandedProfileId !== profile.id ? (
                     pendingDeleteId === profile.id ? (
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => setPendingDeleteId(null)}
-                          className="text-xs text-muted px-1.5 py-0.5 rounded-md hover:text-primary transition-colors"
+                          className="min-h-11 px-3 text-xs text-muted rounded-md hover:text-primary transition-colors"
                           aria-label="삭제 취소"
                         >
                           취소
@@ -190,7 +191,7 @@ export default function Home() {
                             handleDelete(profile.id);
                             setPendingDeleteId(null);
                           }}
-                          className="text-xs text-hwa px-1.5 py-0.5 rounded-md bg-hwa/10 hover:bg-hwa/20 transition-colors"
+                          className="min-h-9 px-3 text-xs text-hwa rounded-md bg-hwa/10 hover:bg-hwa/20 transition-colors"
                           aria-label="삭제 확인"
                         >
                           삭제
@@ -199,10 +200,12 @@ export default function Home() {
                     ) : (
                       <button
                         onClick={() => setPendingDeleteId(profile.id)}
-                        className="w-4 h-4 bg-hwa rounded-full text-white text-xs flex items-center justify-center leading-none shrink-0"
+                        className="w-11 h-11 -mr-3 flex items-center justify-center shrink-0"
                         aria-label={`${profile.name || '이름 없음'} 삭제`}
                       >
-                        ×
+                        <span className="w-5 h-5 bg-hwa rounded-full text-white text-xs flex items-center justify-center leading-none">
+                          ×
+                        </span>
                       </button>
                     )
                   ) : (
@@ -247,7 +250,7 @@ export default function Home() {
             {!isEditing && (
               <Link
                 href="/saju"
-                className="bg-primary-gradient rounded-2xl px-3 py-2 text-xs text-white text-center"
+                className="bg-primary-gradient rounded-2xl px-3 py-3 text-sm text-white text-center"
               >
                 + 새 프로필 추가
               </Link>
@@ -263,7 +266,7 @@ export default function Home() {
             onClick={() => {
               const dest = card.href === '/fortune' ? 'fortune' : 'yearly';
               if (profiles.length === 0) {
-                router.push('/saju');
+                router.push(loadSession() ? card.href : `/saju?next=${card.href}`);
               } else if (profiles.length === 1) {
                 handleProfileNav(profiles[0], dest);
               } else {
@@ -286,7 +289,7 @@ export default function Home() {
       {profiles.length === 0 && (
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="mt-4 text-xs text-muted underline hover:text-primary transition-colors"
+          className="mt-2 min-h-11 px-3 text-xs text-muted underline hover:text-primary transition-colors"
         >
           내보낸 프로필 파일 가져오기
         </button>

@@ -14,6 +14,7 @@ import { getFortuneYear, getFortuneGanjee } from '@/lib/constants';
 import { makeAiCacheKey } from '@/lib/ai-cache';
 import { makeBirthKey } from '@/lib/birth';
 import { toSajuInput } from '@/lib/birth-form';
+import { formatIlgan } from '@/lib/ganji-label';
 
 function YearlyFortuneSkeleton() {
   return (
@@ -52,18 +53,19 @@ export default function YearlyFortuneContent() {
 
   const docTitle =
     session && session !== 'not-found'
-      ? `${session.input.name ? `${session.input.name}의 ` : ''}${fortuneYear} 신년운세 · ${session.result.ilgan} 일간 — 사주팔자`
+      ? `${session.input.name ? `${session.input.name}의 ` : ''}${fortuneYear} 신년운세 — 사주팔자`
       : undefined;
   useDocumentTitle(docTitle);
 
-  if (session === 'not-found') return <SessionExpiredPage redirectPath="/saju" />;
+  if (session === 'not-found')
+    return <SessionExpiredPage redirectPath="/saju?next=/fortune/yearly" />;
   if (!session) return <YearlyFortuneSkeleton />;
 
   const { input, result } = session;
 
   return (
     <div className="flex flex-col flex-1">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-border">
+      <header className="flex items-center gap-3 px-4 min-h-14 border-b border-border">
         <BackButton href="/saju/result" label="내 사주" />
         <h1 className="text-sm font-semibold text-primary">
           {input.name ? `${input.name} · ${fortuneYear} 신년운세` : `${fortuneYear} 신년운세`}
@@ -75,7 +77,9 @@ export default function YearlyFortuneContent() {
           <p className="text-xs text-muted mb-1">
             ✨ {fortuneYear}년 {fortuneGanjee}
           </p>
-          <p className="text-xs text-primary">{result.ilgan} 일간 · AI 신년운세 분석</p>
+          <p className="text-xs text-primary">
+            나를 뜻하는 글자 {formatIlgan(result.ilgan)} · AI 신년운세 분석
+          </p>
         </div>
 
         <YearlySections

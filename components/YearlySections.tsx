@@ -51,7 +51,10 @@ function YearlySections({
       {aiError && (
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-hwa">{aiError}</p>
-          <button onClick={onRequest} className="text-xs text-muted underline shrink-0">
+          <button
+            onClick={onRequest}
+            className="min-h-11 px-2 text-xs text-muted underline shrink-0"
+          >
             다시 시도
           </button>
         </div>
@@ -74,7 +77,10 @@ function YearlySections({
         </button>
       )}
       {!isStreaming && !aiError && hasContent && (
-        <button onClick={onRequest} className="mt-1 text-xs text-muted underline text-center">
+        <button
+          onClick={onRequest}
+          className="mt-1 min-h-11 text-xs text-muted underline text-center"
+        >
           다시 요청
         </button>
       )}

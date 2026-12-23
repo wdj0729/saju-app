@@ -13,17 +13,20 @@ export function clampDay(v: number, maxDay: number): number {
 }
 
 interface DateInputProps {
-  year: number;
-  month: number;
-  day: number;
+  /** 아직 입력하지 않았으면 null */
+  year: number | null;
+  month: number | null;
+  day: number | null;
   maxDay: number;
   onYearChange: (v: number) => void;
   onMonthChange: (v: number) => void;
   onDayChange: (v: number) => void;
 }
 
+const pad = (v: number | null) => (v === null ? '' : String(v).padStart(2, '0'));
+
 const FIELD_CLASS =
-  'bg-card border border-border rounded-xl text-primary text-base text-center appearance-none py-3';
+  'placeholder:text-muted/50 bg-card border border-border rounded-xl text-primary text-base text-center appearance-none py-3';
 
 export default function DateInput({
   year,
@@ -34,15 +37,15 @@ export default function DateInput({
   onMonthChange,
   onDayChange,
 }: DateInputProps) {
-  const [yearStr, setYearStr] = useState(String(year));
-  const [monthStr, setMonthStr] = useState(String(month).padStart(2, '0'));
-  const [dayStr, setDayStr] = useState(String(day).padStart(2, '0'));
+  const [yearStr, setYearStr] = useState(String(year ?? ''));
+  const [monthStr, setMonthStr] = useState(pad(month));
+  const [dayStr, setDayStr] = useState(pad(day));
   const [notice, setNotice] = useState('');
 
   // Refs track the latest input value synchronously so onBlur closures
   // are not stale when focus() triggers blur mid-onChange batch.
-  const yearStrRef = useRef(String(year));
-  const monthStrRef = useRef(String(month).padStart(2, '0'));
+  const yearStrRef = useRef(String(year ?? ''));
+  const monthStrRef = useRef(pad(month));
 
   const monthRef = useRef<HTMLInputElement>(null);
   const dayRef = useRef<HTMLInputElement>(null);
@@ -62,17 +65,17 @@ export default function DateInput({
 
   // Sync from parent when a profile is loaded externally
   useEffect(() => {
-    const v = String(year);
+    const v = String(year ?? '');
     yearStrRef.current = v;
     setYearStr(v);
   }, [year]);
   useEffect(() => {
-    const v = String(month).padStart(2, '0');
+    const v = pad(month);
     monthStrRef.current = v;
     setMonthStr(v);
   }, [month]);
   useEffect(() => {
-    setDayStr(String(day).padStart(2, '0'));
+    setDayStr(pad(day));
   }, [day]);
 
   return (
@@ -87,6 +90,7 @@ export default function DateInput({
           className={`${FIELD_CLASS} w-20 px-2`}
           placeholder="1993"
           aria-label="년도"
+          onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const v = e.target.value.replace(/\D/g, '').slice(0, 4);
             yearStrRef.current = v;
@@ -100,7 +104,7 @@ export default function DateInput({
           onBlur={() => {
             const current = yearStrRef.current;
             if (current.length < 4) {
-              const reset = String(year);
+              const reset = String(year ?? '');
               yearStrRef.current = reset;
               setYearStr(reset);
               if (current.length > 0) flashNotice('년도 4자리를 입력해주세요');
@@ -140,7 +144,13 @@ export default function DateInput({
             }
           }}
           onBlur={() => {
-            const raw = Number(monthStrRef.current) || 1;
+            // 비운 채로 벗어나면 1월로 바꾸지 않고 이전 값을 되돌린다.
+            if (monthStrRef.current === '') {
+              monthStrRef.current = pad(month);
+              setMonthStr(pad(month));
+              return;
+            }
+            const raw = Number(monthStrRef.current);
             const clamped = clampMonth(raw);
             const padded = String(clamped).padStart(2, '0');
             monthStrRef.current = padded;
@@ -169,7 +179,11 @@ export default function DateInput({
             }
           }}
           onBlur={() => {
-            const raw = Number(dayStr) || 1;
+            if (dayStr === '') {
+              setDayStr(pad(day));
+              return;
+            }
+            const raw = Number(dayStr);
             const clamped = clampDay(raw, maxDay);
             setDayStr(String(clamped).padStart(2, '0'));
             onDayChange(clamped);
